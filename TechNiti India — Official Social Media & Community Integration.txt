@@ -1,0 +1,3896 @@
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import * as THREE from 'three';
+import {
+  Play, Pause, Volume2, VolumeX, Maximize, Minimize, SkipBack, SkipForward,
+  Search, Bell, User, BookOpen, GraduationCap, Building2, Compass, LayoutDashboard,
+  ShieldCheck, CheckCircle2, Circle, Bookmark, BookmarkCheck, FileText, Plus,
+  Trash2, Edit3, ChevronRight, ChevronDown, Sparkles, Flame, Clock, Award,
+  TrendingUp, Filter, SlidersHorizontal, X, Menu, ArrowRight, Star, PlayCircle,
+  Layers, Settings, Eye, EyeOff, RefreshCw, Check, AlertCircle, Video, FolderTree,
+  Users, BarChart3, Moon, Sun, Cpu, Smartphone, Monitor, Subtitles, Gauge
+} from 'lucide-react';
+
+// ============================================================================
+// 1. REALISTIC STRUCTURED CURRICULUM & PLATFORM DATASET
+// Hierarchy: Exam -> Institute -> Course -> Batch -> Subject -> Chapter -> Lecture
+// Using verified open-source/authorized MP4 streams for genuine playback
+// ============================================================================
+
+const AUTHORIZED_VIDEOS = {
+  // Public domain / open-licensed educational/cinematic test streams that actually play in HTML5
+  stream1: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+  stream2: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+  stream3: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+  stream4: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+  stream5: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
+};
+
+const DEFAULT_SOCIAL_SETTINGS = {
+  youtubeUrl: 'https://youtube.com/@technitiindia?si=7wJFuY7sjj_ocdV9',
+  whatsappUrl: 'https://whatsapp.com/channel/0029VbDzslCKbYMKBFQBjn46',
+  popupEnabled: true,
+  popupHeading: 'Stay Connected with TechNiti India!',
+  popupDescription:
+    'Join our official community for the latest SSC exam updates, important questions, video lectures, exam analysis and educational announcements.',
+  popupFrequencyHours: 24,
+  floatingButtonEnabled: true
+};
+
+const YoutubeIcon = ({ className = 'h-4 w-4' }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+  </svg>
+);
+
+const WhatsappIcon = ({ className = 'h-4 w-4' }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z" />
+  </svg>
+);
+
+const INITIAL_EXAMS = [
+  {
+    id: 'ssc-cgl',
+    name: 'SSC CGL',
+    fullName: 'Combined Graduate Level',
+    category: 'Central Govt',
+    description: 'Tier-I & Tier-II Quantitative Aptitude, Reasoning, English & General Awareness mastery.',
+    courseCount: 18,
+    aspirants: '142K+',
+    accent: '#3B82F6',
+    iconType: 'shield'
+  },
+  {
+    id: 'upsc-cse',
+    name: 'UPSC CSE',
+    fullName: 'Civil Services Examination',
+    category: 'All India Services',
+    description: 'Comprehensive Prelims GS, CSAT, Mains Answer Writing & Ethics foundation.',
+    courseCount: 24,
+    aspirants: '98K+',
+    accent: '#8B5CF6',
+    iconType: 'crown'
+  },
+  {
+    id: 'bpsc',
+    name: 'BPSC CCE',
+    fullName: 'Bihar Public Service Commission',
+    category: 'State PCS',
+    description: 'Bihar Special GK, Integrated Prelims-cum-Mains & Current Affairs synthesis.',
+    courseCount: 14,
+    aspirants: '84K+',
+    accent: '#06B6D4',
+    iconType: 'landmark'
+  },
+  {
+    id: 'ssc-chsl',
+    name: 'SSC CHSL',
+    fullName: 'Combined Higher Secondary Level',
+    category: 'Central Govt',
+    description: 'Speed-focused arithmetic, grammar rules & high-yield static GK capsules.',
+    courseCount: 12,
+    aspirants: '110K+',
+    accent: '#6366F1',
+    iconType: 'zap'
+  },
+  {
+    id: 'ssc-cpo',
+    name: 'SSC CPO',
+    fullName: 'Central Police Organisation',
+    category: 'Paramilitary',
+    description: 'Paper-I & Paper-II English Comprehension mastery with mock drills.',
+    courseCount: 9,
+    aspirants: '56K+',
+    accent: '#3B82F6',
+    iconType: 'target'
+  },
+  {
+    id: 'ssc-mts',
+    name: 'SSC MTS',
+    fullName: 'Multi-Tasking Staff',
+    category: 'Central Govt',
+    description: 'Session-I qualifying numerical ability & Session-II merit-deciding GS/English.',
+    courseCount: 10,
+    aspirants: '130K+',
+    accent: '#10B981',
+    iconType: 'layers'
+  },
+  {
+    id: 'rrb-ntpc',
+    name: 'Railway NTPC',
+    fullName: 'Non-Technical Popular Categories',
+    category: 'Indian Railways',
+    description: 'CBT-1 & CBT-2 General Science, Mathematics & Railway-centric GK.',
+    courseCount: 16,
+    aspirants: '195K+',
+    accent: '#06B6D4',
+    iconType: 'train'
+  },
+  {
+    id: 'rrb-group-d',
+    name: 'Railway Group D',
+    fullName: 'RRB Level-1 Recruitment',
+    category: 'Indian Railways',
+    description: 'NCERT Class 9-10 Science numericals, reasoning & rapid revision modules.',
+    courseCount: 11,
+    aspirants: '210K+',
+    accent: '#8B5CF6',
+    iconType: 'cpu'
+  },
+  {
+    id: 'banking',
+    name: 'Banking (IBPS/SBI)',
+    fullName: 'PO & Clerk Examinations',
+    category: 'Banking & Insurance',
+    description: 'High-level DI, Seating Arrangement puzzles, Financial Awareness & RC.',
+    courseCount: 15,
+    aspirants: '125K+',
+    accent: '#3B82F6',
+    iconType: 'trending'
+  },
+  {
+    id: 'state-exams',
+    name: 'State Govt Exams',
+    fullName: 'BSSC, UPPSC, JPSC & State SI',
+    category: 'State Services',
+    description: 'Regional syllabus coverage, state-specific polity, geography & current affairs.',
+    courseCount: 19,
+    aspirants: '160K+',
+    accent: '#EC4899',
+    iconType: 'map'
+  }
+];
+
+const INITIAL_INSTITUTES = [
+  {
+    id: 'inst-apex',
+    name: 'Apex Civil & Administrative Academy',
+    shortName: 'APEX IAS',
+    tagline: 'Precision Mentorship for UPSC & State PCS',
+    description: 'Renowned for analytical GS frameworks, conceptual clarity in Polity & Economy, and structured Prelims-to-Interview mentorship.',
+    location: 'New Delhi & Online',
+    rating: 4.9,
+    students: '68,400',
+    accent: 'from-violet-600 to-indigo-600',
+    teachers: [
+      { id: 't1', name: 'Dr. Raghavendra Kulkarni', role: 'Indian Polity & Governance', exp: '14 Yrs Exp' },
+      { id: 't2', name: 'Meenakshi Sundaram', role: 'Macroeconomics & Budget', exp: '11 Yrs Exp' }
+    ]
+  },
+  {
+    id: 'inst-quantum',
+    name: 'Quantum Quantitative & Reasoning Lab',
+    shortName: 'QUANTUM LAB',
+    tagline: 'Algorithmic Speed for SSC & Banking',
+    description: 'Pioneers of visual mathematics, option-elimination techniques, and zero-formula logical reasoning for Tier-II toppers.',
+    location: 'Jaipur & Online',
+    rating: 4.9,
+    students: '112,000',
+    accent: 'from-blue-600 to-cyan-500',
+    teachers: [
+      { id: 't3', name: 'Er. Siddharth Verma', role: 'Advanced Maths & Geometry', exp: '10 Yrs Exp' },
+      { id: 't4', name: 'Ananya Deshmukh', role: 'Analytical Reasoning & Puzzles', exp: '9 Yrs Exp' }
+    ]
+  },
+  {
+    id: 'inst-magadh',
+    name: 'Magadh Pinnacle State Services',
+    shortName: 'MAGADH PINNACLE',
+    tagline: 'Eastern India’s Premier BPSC & BSSC Hub',
+    description: 'Deeply researched Bihar History, Geography, Economic Survey & bilingual GS modules tailored for BPSC & State Exams.',
+    location: 'Patna & Online',
+    rating: 4.8,
+    students: '94,200',
+    accent: 'from-cyan-600 to-teal-500',
+    teachers: [
+      { id: 't5', name: 'Prof. Alok Narayan Jha', role: 'Bihar Special & Modern History', exp: '16 Yrs Exp' },
+      { id: 't6', name: 'Dr. Swati Priya', role: 'General Science & Environment', exp: '8 Yrs Exp' }
+    ]
+  },
+  {
+    id: 'inst-vanguard',
+    name: 'Vanguard Railway & Tech Guild',
+    shortName: 'VANGUARD RRB',
+    tagline: 'NCERT Science & CBT Speed Engineering',
+    description: 'Dedicated faculty for RRB NTPC & Group D focusing on Physics numericals, Chemistry reactions & high-accuracy CBT drills.',
+    location: 'Prayagraj & Online',
+    rating: 4.8,
+    students: '145,000',
+    accent: 'from-indigo-600 to-blue-500',
+    teachers: [
+      { id: 't7', name: 'Vikramaditya Sen', role: 'Applied Physics & NCERT Science', exp: '12 Yrs Exp' },
+      { id: 't8', name: 'Kavita Choudhary', role: 'Static GK & Current Affairs', exp: '9 Yrs Exp' }
+    ]
+  }
+];
+
+const INITIAL_COURSES = [
+  {
+    id: 'crs-cgl-zenith',
+    title: 'SSC CGL 2026 Zenith Masterclass: Tier I + Tier II',
+    subtitle: 'Complete Quantitative Aptitude, Advanced Geometry, Reasoning & English Comprehension',
+    examId: 'ssc-cgl',
+    instituteId: 'inst-quantum',
+    instructor: 'Er. Siddharth Verma',
+    batchName: 'ZENITH-2026 ALPHA',
+    level: 'Foundation to Advanced',
+    language: 'Hinglish',
+    rating: 4.9,
+    enrolled: '34,820',
+    totalDuration: '186 hrs',
+    featured: true,
+    trending: true,
+    gradient: 'from-blue-600/30 via-indigo-900/40 to-slate-950',
+    accentColor: '#3B82F6',
+    subjects: [
+      {
+        id: 'sub-adv-math',
+        name: 'Advanced Mathematics',
+        chapters: [
+          {
+            id: 'ch-geom',
+            title: '01. Euclidean Geometry & Circle Theorems',
+            lectures: [
+              {
+                id: 'lec-101',
+                title: 'Similarity of Triangles & Mass Point Geometry',
+                duration: '42:18',
+                durationSec: 2538,
+                videoUrl: AUTHORIZED_VIDEOS.stream1,
+                instructor: 'Er. Siddharth Verma',
+                addedAt: '2 days ago',
+                summary: 'Master triangle similarity ratios, Ceva’s theorem, and rapid centroid shortcuts used in SSC CGL Tier-II.'
+              },
+              {
+                id: 'lec-102',
+                title: 'Cyclic Quadrilaterals & Alternate Segment Theorem',
+                duration: '38:45',
+                durationSec: 2325,
+                videoUrl: AUTHORIZED_VIDEOS.stream2,
+                instructor: 'Er. Siddharth Verma',
+                addedAt: '4 days ago',
+                summary: 'Visualizing tangent-chord angles and solving multi-circle intersection questions in under 25 seconds.'
+              }
+            ]
+          },
+          {
+            id: 'ch-trig',
+            title: '02. Trigonometric Identities & Maxima-Minima',
+            lectures: [
+              {
+                id: 'lec-103',
+                title: 'Value Putting vs Symmetrical Algebraic Reduction',
+                duration: '45:10',
+                durationSec: 2710,
+                videoUrl: AUTHORIZED_VIDEOS.stream3,
+                instructor: 'Er. Siddharth Verma',
+                addedAt: '1 week ago',
+                summary: 'When to substitute angles safely without encountering 0/0 indeterminate forms.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'sub-reasoning',
+        name: 'Analytical Reasoning',
+        chapters: [
+          {
+            id: 'ch-syllogism',
+            title: '01. Deductive Logic & Coded Syllogisms',
+            lectures: [
+              {
+                id: 'lec-104',
+                title: 'Possibility Cases & Reverse Syllogism Matrix',
+                duration: '34:50',
+                durationSec: 2090,
+                videoUrl: AUTHORIZED_VIDEOS.stream4,
+                instructor: 'Ananya Deshmukh',
+                addedAt: '1 week ago',
+                summary: 'Eliminate Venn diagram confusion with 100% deterministic rule-based deduction.'
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'crs-upsc-polity',
+    title: 'UPSC CSE Constitutional Architecture & Governance',
+    subtitle: 'Laxmikanth + Bare Act + Supreme Court Landmark Judgments Integrated Course',
+    examId: 'upsc-cse',
+    instituteId: 'inst-apex',
+    instructor: 'Dr. Raghavendra Kulkarni',
+    batchName: 'SANKALP IAS 2026',
+    level: 'Prelims + Mains GS-II',
+    language: 'English / Bilingual',
+    rating: 4.95,
+    enrolled: '28,150',
+    totalDuration: '140 hrs',
+    featured: true,
+    trending: true,
+    gradient: 'from-violet-600/30 via-purple-950/40 to-slate-950',
+    accentColor: '#8B5CF6',
+    subjects: [
+      {
+        id: 'sub-polity',
+        name: 'Indian Polity & Constitution',
+        chapters: [
+          {
+            id: 'ch-fr',
+            title: '01. Fundamental Rights & Basic Structure Doctrine',
+            lectures: [
+              {
+                id: 'lec-201',
+                title: 'Article 14, 19 & 21: The Golden Triangle Analysis',
+                duration: '54:20',
+                durationSec: 3260,
+                videoUrl: AUTHORIZED_VIDEOS.stream5,
+                instructor: 'Dr. Raghavendra Kulkarni',
+                addedAt: '1 day ago',
+                summary: 'Tracing Maneka Gandhi to Puttaswamy judgment: Proportionality test and due process of law.'
+              },
+              {
+                id: 'lec-202',
+                title: 'Writs Jurisdiction: Supreme Court vs High Courts',
+                duration: '41:15',
+                durationSec: 2475,
+                videoUrl: AUTHORIZED_VIDEOS.stream1,
+                instructor: 'Dr. Raghavendra Kulkarni',
+                addedAt: '3 days ago',
+                summary: 'Comparative matrix of Article 32 and Article 226 with Prelims elimination traps.'
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'crs-bpsc-71',
+    title: '71st BPSC Integrated Prelims & Mains Foundation',
+    subtitle: 'Bihar Special History, Geography, Economic Survey & National Current Affairs',
+    examId: 'bpsc',
+    instituteId: 'inst-magadh',
+    instructor: 'Prof. Alok Narayan Jha',
+    batchName: 'NALANDA-71 PRO',
+    level: 'Complete Foundation',
+    language: 'Hinglish',
+    rating: 4.88,
+    enrolled: '41,300',
+    totalDuration: '165 hrs',
+    featured: true,
+    trending: false,
+    gradient: 'from-cyan-600/30 via-teal-950/40 to-slate-950',
+    accentColor: '#06B6D4',
+    subjects: [
+      {
+        id: 'sub-bihar-hist',
+        name: 'Bihar Special & Modern History',
+        chapters: [
+          {
+            id: 'ch-champaran',
+            title: '01. Peasant Movements & Bihar in Freedom Struggle',
+            lectures: [
+              {
+                id: 'lec-301',
+                title: 'Champaran Satyagraha 1917 & Kisan Sabha Movement',
+                duration: '48:00',
+                durationSec: 2880,
+                videoUrl: AUTHORIZED_VIDEOS.stream2,
+                instructor: 'Prof. Alok Narayan Jha',
+                addedAt: '2 days ago',
+                summary: 'Detailed chronology of Rajkumar Shukla, Tinkathia system, and Swami Sahajanand Saraswati.'
+              },
+              {
+                id: 'lec-302',
+                title: 'Physiographic Divisions & River Systems of Bihar',
+                duration: '39:40',
+                durationSec: 2380,
+                videoUrl: AUTHORIZED_VIDEOS.stream3,
+                instructor: 'Prof. Alok Narayan Jha',
+                addedAt: '5 days ago',
+                summary: 'North vs South Ganga plain drainage, Kosi shifting course, and Agro-climatic zones.'
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'crs-rrb-ntpc',
+    title: 'Railway NTPC & Group D General Science + CBT Accelerator',
+    subtitle: 'NCERT Class 9 & 10 Physics Numericals, Chemistry Reactions & Static GK',
+    examId: 'rrb-ntpc',
+    instituteId: 'inst-vanguard',
+    instructor: 'Vikramaditya Sen',
+    batchName: 'EXPRESS CBT-2026',
+    level: 'Target Batch',
+    language: 'Hinglish',
+    rating: 4.85,
+    enrolled: '52,900',
+    totalDuration: '112 hrs',
+    featured: false,
+    trending: true,
+    gradient: 'from-indigo-600/30 via-blue-950/40 to-slate-950',
+    accentColor: '#6366F1',
+    subjects: [
+      {
+        id: 'sub-ncert-sci',
+        name: 'NCERT Applied Physics & Chemistry',
+        chapters: [
+          {
+            id: 'ch-optics',
+            title: '01. Ray Optics, Mirrors & Lens Numericals',
+            lectures: [
+              {
+                id: 'lec-401',
+                title: 'Sign Convention & Magnification Formula Mastery',
+                duration: '36:12',
+                durationSec: 2172,
+                videoUrl: AUTHORIZED_VIDEOS.stream4,
+                instructor: 'Vikramaditya Sen',
+                addedAt: '3 days ago',
+                summary: 'Solve every RRB mirror/lens numerical cleanly using Cartesian sign rules.'
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'crs-banking-di',
+    title: 'SBI & IBPS PO Mains Data Interpretation & High-Level Puzzles',
+    subtitle: 'Caselet DI, Variable-Based Seating Arrangements & Critical Reasoning',
+    examId: 'banking',
+    instituteId: 'inst-quantum',
+    instructor: 'Ananya Deshmukh',
+    batchName: 'MAINS ELITE 2026',
+    level: 'Mains Specialist',
+    language: 'English / Hinglish',
+    rating: 4.92,
+    enrolled: '22,400',
+    totalDuration: '96 hrs',
+    featured: false,
+    trending: true,
+    gradient: 'from-blue-500/25 via-violet-950/40 to-slate-950',
+    accentColor: '#3B82F6',
+    subjects: [
+      {
+        id: 'sub-puzzles',
+        name: 'Mains Puzzles & Seating',
+        chapters: [
+          {
+            id: 'ch-floor-flat',
+            title: '01. Multi-Variable Floor-Flat & Blood Relation Puzzles',
+            lectures: [
+              {
+                id: 'lec-501',
+                title: 'Thread Method vs Parallel Projection Technique',
+                duration: '51:30',
+                durationSec: 3090,
+                videoUrl: AUTHORIZED_VIDEOS.stream5,
+                instructor: 'Ananya Deshmukh',
+                addedAt: '6 days ago',
+                summary: 'Reduce 4-variable Mains puzzles into two clean parallel projections.'
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'crs-chsl-sprint',
+    title: 'SSC CHSL & MTS 90-Day High-Score Sprint',
+    subtitle: 'Arithmetic Shortcuts, English Grammar Rules & Static GK Capsules',
+    examId: 'ssc-chsl',
+    instituteId: 'inst-quantum',
+    instructor: 'Er. Siddharth Verma',
+    batchName: 'SPRINT-90',
+    level: 'Crash + Practice',
+    language: 'Hinglish',
+    rating: 4.82,
+    enrolled: '39,100',
+    totalDuration: '84 hrs',
+    featured: false,
+    trending: false,
+    gradient: 'from-emerald-600/25 via-slate-900/50 to-slate-950',
+    accentColor: '#10B981',
+    subjects: [
+      {
+        id: 'sub-arith',
+        name: 'Arithmetic Speed Drills',
+        chapters: [
+          {
+            id: 'ch-ratio',
+            title: '01. Ratio, Mixture & Percentage Chain Method',
+            lectures: [
+              {
+                id: 'lec-601',
+                title: 'Successive Percentage & Dishonest Dealer Matrix',
+                duration: '33:20',
+                durationSec: 2000,
+                videoUrl: AUTHORIZED_VIDEOS.stream1,
+                instructor: 'Er. Siddharth Verma',
+                addedAt: '1 week ago',
+                summary: 'Ratio-first approach to profit, loss, and successive discounts.'
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+];
+
+const POPULAR_SUBJECTS = [
+  { id: 'ps1', name: 'Quantitative Aptitude', courses: 42, hours: '680+ hrs', color: 'from-blue-500/20 to-cyan-500/10', border: 'border-blue-500/30', tag: 'High Yield' },
+  { id: 'ps2', name: 'Indian Polity & Governance', courses: 28, hours: '410+ hrs', color: 'from-violet-500/20 to-purple-500/10', border: 'border-violet-500/30', tag: 'Core GS' },
+  { id: 'ps3', name: 'Analytical Reasoning', courses: 36, hours: '520+ hrs', color: 'from-cyan-500/20 to-teal-500/10', border: 'border-cyan-500/30', tag: 'Speed Booster' },
+  { id: 'ps4', name: 'NCERT General Science', courses: 31, hours: '390+ hrs', color: 'from-indigo-500/20 to-blue-500/10', border: 'border-indigo-500/30', tag: 'Railway & PCS' },
+  { id: 'ps5', name: 'Modern History & Culture', courses: 25, hours: '350+ hrs', color: 'from-amber-500/15 to-orange-500/10', border: 'border-amber-500/25', tag: 'Prelims + Mains' },
+  { id: 'ps6', name: 'English Comprehension', courses: 29, hours: '310+ hrs', color: 'from-emerald-500/15 to-teal-500/10', border: 'border-emerald-500/25', tag: 'SSC & Bank' },
+];
+
+const TESTIMONIALS = [
+  {
+    id: 'rev1',
+    name: 'Aarav Prakash',
+    rank: 'AIR 42 • SSC CGL',
+    quote: 'NEXORA’s distraction-free video player and timestamped notes completely transformed how I revised Geometry and Polity in my final 45 days.',
+    avatar: 'AP'
+  },
+  {
+    id: 'rev2',
+    name: 'Shreya Kumari',
+    rank: 'Selected Dy. Collector • BPSC',
+    quote: 'Having Bihar Special, Economic Survey, and Prelims-to-Mains lectures organized cleanly by chapter saved me hundreds of hours of searching.',
+    avatar: 'SK'
+  },
+  {
+    id: 'rev3',
+    name: 'Rohan Deshpande',
+    rank: 'SBI PO • Selected',
+    quote: 'The dark midnight UI is effortless on the eyes during late-night puzzle drills, and playback on mobile feels smoother than any native app.',
+    avatar: 'RD'
+  }
+];
+
+// Helper to flatten all lectures for global search, recently added, and player navigation
+function getAllLectures(courses) {
+  const list = [];
+  courses.forEach((course) => {
+    course.subjects.forEach((subject) => {
+      subject.chapters.forEach((chapter) => {
+        chapter.lectures.forEach((lecture) => {
+          list.push({
+            ...lecture,
+            courseId: course.id,
+            courseTitle: course.title,
+            examId: course.examId,
+            instituteId: course.instituteId,
+            batchName: course.batchName,
+            subjectId: subject.id,
+            subjectName: subject.name,
+            chapterId: chapter.id,
+            chapterTitle: chapter.title,
+          });
+        });
+      });
+    });
+  });
+  return list;
+}
+
+// ============================================================================
+// 2. SIGNATURE 3D HERO CANVAS (Three.js with Auto-Adaptive Performance)
+// Renders floating 3D books, academic mortarboard cap, glowing rings & particles
+// ============================================================================
+
+function Hero3DStage({ onExploreClick, onStartClick }) {
+  const mountRef = useRef(null);
+  const [lowPowerMode, setLowPowerMode] = useState(false);
+
+  useEffect(() => {
+    // Detect reduced motion or low-core mobile devices for adaptive optimization
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const lowCores = navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2;
+    if (prefersReduced || lowCores) {
+      setLowPowerMode(true);
+      return;
+    }
+
+    const container = mountRef.current;
+    if (!container) return;
+
+    let animationFrameId;
+    let renderer;
+
+    try {
+      const width = container.clientWidth || window.innerWidth;
+      const height = container.clientHeight || 560;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+      camera.position.set(0, 0.3, 9.5);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+      container.appendChild(renderer.domElement);
+
+      // Ambient & Rim Lighting
+      const ambientLight = new THREE.AmbientLight(0x94a3b8, 1.1);
+      scene.add(ambientLight);
+
+      const blueLight = new THREE.PointLight(0x3b82f6, 4.5, 25);
+      blueLight.position.set(4, 3, 5);
+      scene.add(blueLight);
+
+      const violetLight = new THREE.PointLight(0x8b5cf6, 4.2, 25);
+      violetLight.position.set(-4, -2, 4);
+      scene.add(violetLight);
+
+      const cyanLight = new THREE.PointLight(0x06b6d4, 3.0, 20);
+      cyanLight.position.set(0, 4, -2);
+      scene.add(cyanLight);
+
+      // Master group positioned on the right on desktop, centered subtly on mobile
+      const isMobile = width < 768;
+      const masterGroup = new THREE.Group();
+      masterGroup.position.set(isMobile ? 0 : 2.35, isMobile ? 0.5 : 0.1, 0);
+      masterGroup.scale.setScalar(isMobile ? 0.72 : 1.0);
+      scene.add(masterGroup);
+
+      // 1. Stylized Graduation Mortarboard Cap
+      const capGroup = new THREE.Group();
+      const boardGeo = new THREE.BoxGeometry(2.3, 0.09, 2.3);
+      const capMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        metalness: 0.65,
+        roughness: 0.25,
+      });
+      const boardMesh = new THREE.Mesh(boardGeo, capMat);
+      boardMesh.rotation.y = Math.PI / 4;
+      capGroup.add(boardMesh);
+
+      // Glowing rim on mortarboard
+      const edgeGeo = new THREE.EdgesGeometry(boardGeo);
+      const edgeMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.7 });
+      const boardEdges = new THREE.LineSegments(edgeGeo, edgeMat);
+      boardEdges.rotation.y = Math.PI / 4;
+      capGroup.add(boardEdges);
+
+      const skullGeo = new THREE.CylinderGeometry(0.68, 0.78, 0.52, 24);
+      const skullMesh = new THREE.Mesh(skullGeo, capMat);
+      skullMesh.position.y = -0.28;
+      capGroup.add(skullMesh);
+
+      // Gold/Cyan Tassel Accent
+      const buttonGeo = new THREE.SphereGeometry(0.11, 16, 16);
+      const accentMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.8,
+        metalness: 0.8,
+        roughness: 0.2
+      });
+      const topButton = new THREE.Mesh(buttonGeo, accentMat);
+      topButton.position.y = 0.08;
+      capGroup.add(topButton);
+
+      capGroup.position.set(0, 1.35, 0.3);
+      capGroup.rotation.set(0.28, -0.35, -0.18);
+      masterGroup.add(capGroup);
+
+      // 2. Floating Layered Knowledge Tomes (3D Books)
+      const createBook = (coverColor, yPos, xPos, zPos, rotY, rotZ) => {
+        const book = new THREE.Group();
+        const coverGeo = new THREE.BoxGeometry(1.75, 0.24, 1.25);
+        const coverMat = new THREE.MeshStandardMaterial({
+          color: coverColor,
+          metalness: 0.45,
+          roughness: 0.3
+        });
+        const cover = new THREE.Mesh(coverGeo, coverMat);
+        book.add(cover);
+
+        const pagesGeo = new THREE.BoxGeometry(1.66, 0.18, 1.18);
+        const pagesMat = new THREE.MeshStandardMaterial({
+          color: 0xe2e8f0,
+          roughness: 0.7
+        });
+        const pages = new THREE.Mesh(pagesGeo, pagesMat);
+        pages.position.x = 0.04;
+        book.add(pages);
+
+        book.position.set(xPos, yPos, zPos);
+        book.rotation.set(0.15, rotY, rotZ);
+        return book;
+      };
+
+      const book1 = createBook(0x2563eb, -0.45, -0.7, 0.5, 0.4, 0.12);
+      const book2 = createBook(0x7c3aed, -1.15, 0.65, -0.2, -0.5, -0.14);
+      masterGroup.add(book1, book2);
+
+      // 3. Orbital Knowledge Rings & Translucent Glass Slate
+      const ringGeo = new THREE.TorusGeometry(2.35, 0.022, 16, 80);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0x60a5fa,
+        transparent: true,
+        opacity: 0.45
+      });
+      const ring1 = new THREE.Mesh(ringGeo, ringMat);
+      ring1.rotation.set(1.15, 0.3, 0);
+      masterGroup.add(ring1);
+
+      const ring2Geo = new THREE.TorusGeometry(1.85, 0.018, 16, 64);
+      const ring2Mat = new THREE.MeshBasicMaterial({
+        color: 0xa78bfa,
+        transparent: true,
+        opacity: 0.4
+      });
+      const ring2 = new THREE.Mesh(ring2Geo, ring2Mat);
+      ring2.rotation.set(-0.9, 0.5, 0.2);
+      masterGroup.add(ring2);
+
+      // 4. Subtle Ambient Particle Field
+      const particleCount = isMobile ? 45 : 95;
+      const positions = new Float32Array(particleCount * 3);
+      for (let i = 0; i < particleCount * 3; i += 3) {
+        positions[i] = (Math.random() - 0.5) * 14;
+        positions[i + 1] = (Math.random() - 0.5) * 8;
+        positions[i + 2] = (Math.random() - 0.5) * 8;
+      }
+      const particlesGeo = new THREE.BufferGeometry();
+      particlesGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const particlesMat = new THREE.PointsMaterial({
+        color: 0x38bdf8,
+        size: 0.055,
+        transparent: true,
+        opacity: 0.65
+      });
+      const particles = new THREE.Points(particlesGeo, particlesMat);
+      scene.add(particles);
+
+      // Smooth pointer parallax
+      let targetMouseX = 0;
+      let targetMouseY = 0;
+      const handlePointerMove = (e) => {
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        targetMouseX = (clientX / window.innerWidth - 0.5) * 0.6;
+        targetMouseY = (clientY / window.innerHeight - 0.5) * 0.4;
+      };
+      window.addEventListener('mousemove', handlePointerMove, { passive: true });
+      window.addEventListener('touchmove', handlePointerMove, { passive: true });
+
+      const handleResize = () => {
+        if (!container) return;
+        const w = container.clientWidth || window.innerWidth;
+        const h = container.clientHeight || 560;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+        const mobileNow = w < 768;
+        masterGroup.position.set(mobileNow ? 0 : 2.35, mobileNow ? 0.5 : 0.1, 0);
+        masterGroup.scale.setScalar(mobileNow ? 0.72 : 1.0);
+      };
+      window.addEventListener('resize', handleResize);
+
+      const clock = new THREE.Clock();
+      const animate = () => {
+        animationFrameId = requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+
+        capGroup.position.y = 1.35 + Math.sin(t * 1.6) * 0.14;
+        capGroup.rotation.y = -0.35 + Math.sin(t * 0.7) * 0.18;
+
+        book1.position.y = -0.45 + Math.cos(t * 1.4) * 0.12;
+        book1.rotation.z = 0.12 + Math.sin(t * 0.9) * 0.06;
+
+        book2.position.y = -1.15 + Math.sin(t * 1.3 + 1) * 0.12;
+        book2.rotation.z = -0.14 + Math.cos(t * 0.85) * 0.06;
+
+        ring1.rotation.z = t * 0.18;
+        ring2.rotation.z = -t * 0.22;
+        particles.rotation.y = t * 0.04;
+
+        masterGroup.rotation.y += (targetMouseX - masterGroup.rotation.y) * 0.05;
+        masterGroup.rotation.x += (targetMouseY - masterGroup.rotation.x) * 0.05;
+
+        renderer.render(scene, camera);
+      };
+      animate();
+
+      return () => {
+        cancelAnimationFrame(animationFrameId);
+        window.removeEventListener('mousemove', handlePointerMove);
+        window.removeEventListener('touchmove', handlePointerMove);
+        window.removeEventListener('resize', handleResize);
+        if (renderer && renderer.domElement && container.contains(renderer.domElement)) {
+          container.removeChild(renderer.domElement);
+        }
+        renderer.dispose();
+      };
+    } catch (err) {
+      setLowPowerMode(true);
+    }
+  }, []);
+
+  return (
+    <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#070B19] shadow-[0_24px_80px_rgba(3,7,18,0.85)]">
+      {/* Ambient Radial Lighting */}
+      <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-blue-600/20 blur-[120px]" />
+      <div className="pointer-events-none absolute right-0 top-10 h-[28rem] w-[28rem] rounded-full bg-violet-600/20 blur-[130px]" />
+      <div className="pointer-events-none absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-cyan-500/10 blur-[110px]" />
+
+      {/* 3D Canvas Layer OR Lightweight CSS Fallback */}
+      {!lowPowerMode ? (
+        <div
+          ref={mountRef}
+          className="pointer-events-none absolute inset-0 z-0 opacity-85 md:opacity-100"
+          aria-hidden="true"
+        />
+      ) : (
+        <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-end pr-12 opacity-40">
+          <div className="h-72 w-72 rounded-full border border-cyan-400/30 bg-gradient-to-tr from-blue-600/20 to-violet-600/20 blur-xl" />
+        </div>
+      )}
+
+      {/* Editorial Hero Foreground */}
+      <div className="relative z-10 grid min-h-[520px] grid-cols-1 items-center gap-8 px-6 py-12 sm:px-10 md:min-h-[580px] md:grid-cols-12 md:px-14 lg:py-16">
+        <div className="md:col-span-7 lg:col-span-7">
+          <div className="mb-6 inline-flex items-center gap-2.5 rounded-full border border-blue-400/25 bg-blue-500/10 px-4 py-1.5 backdrop-blur-md">
+            <Sparkles className="h-4 w-4 text-cyan-400" />
+            <span className="text-xs font-semibold tracking-wider text-blue-200 uppercase">
+              TechNiti India • Learn Smart. Stay Ahead.
+            </span>
+          </div>
+
+          <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl lg:leading-[1.08]">
+            Your Ambition Deserves a{' '}
+            <span className="bg-gradient-to-r from-blue-400 via-cyan-300 to-violet-400 bg-clip-text text-transparent">
+              Better Platform.
+            </span>
+          </h1>
+
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+            Discover world-class learning experiences, explore expert-led courses and move closer to your goals.
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center gap-4">
+            <button
+              onClick={onExploreClick}
+              className="group inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-7 py-3.5 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(37,99,235,0.45)] transition-all duration-300 hover:scale-[1.02] hover:from-blue-500 hover:to-indigo-500 active:scale-[0.98]"
+            >
+              <span>Explore Courses</span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </button>
+
+            <button
+              onClick={onStartClick}
+              className="inline-flex items-center gap-2.5 rounded-2xl border border-white/15 bg-white/5 px-7 py-3.5 text-sm font-semibold text-white backdrop-blur-xl transition-all duration-300 hover:border-cyan-400/40 hover:bg-white/10 active:scale-[0.98]"
+            >
+              <PlayCircle className="h-4 w-4 text-cyan-400" />
+              <span>Start Learning</span>
+            </button>
+          </div>
+
+          {/* Trust & Platform Metrics Strip */}
+          <div className="mt-10 grid grid-cols-3 gap-4 border-t border-white/10 pt-6 sm:max-w-lg">
+            <div>
+              <div className="text-xl font-bold text-white sm:text-2xl">10+</div>
+              <div className="text-xs text-slate-400">National & State Exams</div>
+            </div>
+            <div>
+              <div className="text-xl font-bold text-cyan-300 sm:text-2xl">1080p</div>
+              <div className="text-xs text-slate-400">Adaptive HLS Streaming</div>
+            </div>
+            <div>
+              <div className="text-xl font-bold text-violet-300 sm:text-2xl">4.9★</div>
+              <div className="text-xs text-slate-400">Topper Rated Batches</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Floating Glass HUD Preview Card on Right */}
+        <div className="hidden md:col-span-5 md:flex md:justify-end">
+          <div className="mt-48 w-72 rounded-2xl border border-white/15 bg-[#0D1428]/75 p-4 shadow-2xl backdrop-blur-xl">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-300">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-400" />
+                Active Learning Node
+              </span>
+              <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+                60 FPS 3D
+              </span>
+            </div>
+            <p className="mt-2 text-sm font-semibold text-white">
+              Exam → Institute → Course → Batch → Chapter
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              Interactive spatial curriculum with instant timestamped notes & progress sync.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ============================================================================
+// 3. CINEMATIC CUSTOM VIDEO PLAYER WITH SHORTCUTS, NOTES & BOOKMARKS
+// ============================================================================
+
+function CinematicVideoPlayer({
+  course,
+  lecture,
+  allCourseLectures,
+  onSelectLecture,
+  completedIds,
+  onToggleComplete,
+  bookmarks,
+  onToggleBookmark,
+  notes,
+  onAddNote,
+  onDeleteNote,
+  onProgressTick,
+  showToast
+}) {
+  const videoRef = useRef(null);
+  const playerWrapperRef = useRef(null);
+
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(0.85);
+  const [isMuted, setIsMuted] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [qualityLabel, setQualityLabel] = useState('Auto (1080p HD)');
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [videoError, setVideoError] = useState(null);
+  const [noteInput, setNoteInput] = useState('');
+  const [activeTab, setActiveTab] = useState('notes'); // 'notes' | 'overview' | 'shortcuts'
+
+  const currentIdx = allCourseLectures.findIndex((l) => l.id === lecture.id);
+  const prevLecture = currentIdx > 0 ? allCourseLectures[currentIdx - 1] : null;
+  const nextLecture = currentIdx >= 0 && currentIdx < allCourseLectures.length - 1 ? allCourseLectures[currentIdx + 1] : null;
+
+  const isCompleted = completedIds.includes(lecture.id);
+  const isBookmarked = bookmarks.some((b) => b.lectureId === lecture.id);
+  const lectureNotes = notes.filter((n) => n.lectureId === lecture.id);
+
+  // Reset state when switching lecture
+  useEffect(() => {
+    setVideoError(null);
+    setCurrentTime(0);
+    setIsPlaying(false);
+    if (videoRef.current) {
+      videoRef.current.playbackRate = playbackRate;
+    }
+  }, [lecture.id]);
+
+  const togglePlay = useCallback(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    if (vid.paused) {
+      vid.play().then(() => setIsPlaying(true)).catch(() => {
+        setVideoError('Playback blocked by browser autoplay policy. Click Play again.');
+      });
+    } else {
+      vid.pause();
+      setIsPlaying(false);
+    }
+  }, []);
+
+  const handleSeek = (e) => {
+    const vid = videoRef.current;
+    if (!vid || !duration) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    vid.currentTime = pos * duration;
+    setCurrentTime(vid.currentTime);
+  };
+
+  const skipSeconds = useCallback((delta) => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    vid.currentTime = Math.max(0, Math.min(vid.duration || 0, vid.currentTime + delta));
+    setCurrentTime(vid.currentTime);
+  }, []);
+
+  const changeSpeed = (rate) => {
+    setPlaybackRate(rate);
+    if (videoRef.current) videoRef.current.playbackRate = rate;
+    showToast(`Playback speed set to ${rate}x`);
+  };
+
+  const toggleMute = useCallback(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    vid.muted = !isMuted;
+    setIsMuted(!isMuted);
+  }, [isMuted]);
+
+  const handleVolumeChange = (e) => {
+    const val = parseFloat(e.target.value);
+    setVolume(val);
+    if (videoRef.current) {
+      videoRef.current.volume = val;
+      videoRef.current.muted = val === 0;
+    }
+    setIsMuted(val === 0);
+  };
+
+  const toggleFullscreen = useCallback(() => {
+    const el = playerWrapperRef.current;
+    if (!el) return;
+    if (!document.fullscreenElement) {
+      el.requestFullscreen?.().then(() => setIsFullscreen(true)).catch(() => {});
+    } else {
+      document.exitFullscreen?.().then(() => setIsFullscreen(false)).catch(() => {});
+    }
+  }, []);
+
+  // Keyboard shortcuts (Space/K = Play/Pause, J/L = -10s/+10s, M = Mute, F = Fullscreen)
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (e.code === 'Space' || e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key.toLowerCase() === 'j' || e.code === 'ArrowLeft') {
+        e.preventDefault();
+        skipSeconds(-10);
+      } else if (e.key.toLowerCase() === 'l' || e.code === 'ArrowRight') {
+        e.preventDefault();
+        skipSeconds(10);
+      } else if (e.key.toLowerCase() === 'm') {
+        toggleMute();
+      } else if (e.key.toLowerCase() === 'f') {
+        toggleFullscreen();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [togglePlay, skipSeconds, toggleMute, toggleFullscreen]);
+
+  const formatTime = (sec) => {
+    if (!sec || isNaN(sec)) return '00:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  const handleSaveNote = (e) => {
+    e.preventDefault();
+    if (!noteInput.trim()) return;
+    onAddNote({
+      id: 'note-' + Date.now(),
+      lectureId: lecture.id,
+      lectureTitle: lecture.title,
+      courseTitle: course.title,
+      timestamp: Math.floor(currentTime),
+      formattedTime: formatTime(currentTime),
+      text: noteInput.trim()
+    });
+    setNoteInput('');
+    showToast(`Saved note at ${formatTime(currentTime)}`);
+  };
+
+  const jumpToTimestamp = (sec) => {
+    if (videoRef.current) {
+      videoRef.current.currentTime = sec;
+      setCurrentTime(sec);
+      videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+    }
+  };
+
+  const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+
+  return (
+    <div className="space-y-5">
+      {/* Cinematic Player Frame */}
+      <div
+        ref={playerWrapperRef}
+        className="group relative overflow-hidden rounded-3xl border border-white/15 bg-black shadow-[0_25px_70px_rgba(0,0,0,0.85)]"
+      >
+        {/* Top Metadata Overlay */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#080D1E]/95 px-4 py-3 sm:px-6">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-xs text-cyan-400">
+              <span className="rounded bg-cyan-500/15 px-2 py-0.5 font-semibold">{course.batchName}</span>
+              <span className="truncate text-slate-400">{lecture.chapterTitle}</span>
+            </div>
+            <h2 className="mt-0.5 truncate text-sm font-bold text-white sm:text-base">
+              {lecture.title}
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => onToggleBookmark(lecture, course)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
+                isBookmarked
+                  ? 'border-amber-400/40 bg-amber-500/15 text-amber-300'
+                  : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
+              }`}
+              title="Bookmark Lecture"
+            >
+              {isBookmarked ? <BookmarkCheck className="h-3.5 w-3.5" /> : <Bookmark className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">{isBookmarked ? 'Bookmarked' : 'Bookmark'}</span>
+            </button>
+
+            <button
+              onClick={() => onToggleComplete(lecture.id)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                isCompleted
+                  ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-300'
+                  : 'border-blue-400/30 bg-blue-600/20 text-blue-200 hover:bg-blue-600/30'
+              }`}
+            >
+              {isCompleted ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
+              <span>{isCompleted ? 'Completed' : 'Mark Complete'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* HTML5 Video Viewport */}
+        <div className="relative aspect-video w-full bg-slate-950">
+          {lecture.videoUrl ? (
+            <video
+              ref={videoRef}
+              src={lecture.videoUrl}
+              className="h-full w-full object-contain"
+              playsInline
+              preload="metadata"
+              onClick={togglePlay}
+              onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+              onTimeUpdate={(e) => {
+                const t = e.currentTarget.currentTime;
+                setCurrentTime(t);
+                if (e.currentTarget.duration > 0) {
+                  onProgressTick(lecture.id, Math.round((t / e.currentTarget.duration) * 100));
+                }
+              }}
+              onEnded={() => {
+                setIsPlaying(false);
+                if (!isCompleted) onToggleComplete(lecture.id);
+              }}
+              onError={() =>
+                setVideoError('Stream unavailable or unauthorized URL. Verify cloud storage source in Admin Panel.')
+              }
+            />
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center p-6 text-center">
+              <AlertCircle className="h-10 w-10 text-amber-400" />
+              <p className="mt-2 text-sm font-semibold text-white">No Authorized Stream Attached</p>
+              <p className="mt-1 max-w-md text-xs text-slate-400">
+                Assign a valid MP4 or HLS (.m3u8) stream URL in the Admin Control Center.
+              </p>
+            </div>
+          )}
+
+          {/* Center Big Play Button Overlay when Paused */}
+          {!isPlaying && !videoError && lecture.videoUrl && (
+            <button
+              onClick={togglePlay}
+              aria-label="Play lecture"
+              className="absolute inset-0 flex items-center justify-center bg-black/35 transition hover:bg-black/25"
+            >
+              <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/25 bg-blue-600/90 text-white shadow-[0_0_40px_rgba(37,99,235,0.8)] backdrop-blur-md transition-transform hover:scale-110 sm:h-20 sm:w-20">
+                <Play className="ml-1 h-7 w-7 fill-white sm:h-8 sm:w-8" />
+              </div>
+            </button>
+          )}
+
+          {videoError && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 p-6 text-center">
+              <AlertCircle className="h-10 w-10 text-rose-400" />
+              <p className="mt-2 text-sm font-medium text-rose-200">{videoError}</p>
+            </div>
+          )}
+        </div>
+
+        {/* Custom Precision Control Bar */}
+        <div className="bg-[#090E21] px-4 py-3 sm:px-6">
+          {/* Interactive Timeline Scrubber */}
+          <div
+            onClick={handleSeek}
+            className="group/bar relative mb-3 h-2 w-full cursor-pointer rounded-full bg-white/15 transition-all hover:h-2.5"
+          >
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-blue-500 via-cyan-400 to-violet-500"
+              style={{ width: `${progressPercent}%` }}
+            />
+            <div
+              className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-cyan-400 shadow-md"
+              style={{ left: `${progressPercent}%` }}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Left Transport Controls */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              <button
+                onClick={() => prevLecture && onSelectLecture(prevLecture)}
+                disabled={!prevLecture}
+                className="rounded-xl p-2 text-slate-300 transition hover:bg-white/10 hover:text-white disabled:opacity-30"
+                title="Previous Lecture"
+              >
+                <SkipBack className="h-4 w-4" />
+              </button>
+
+              <button
+                onClick={togglePlay}
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-lg transition hover:bg-blue-500"
+                title="Play / Pause (Space)"
+              >
+                {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4" />}
+              </button>
+
+              <button
+                onClick={() => nextLecture && onSelectLecture(nextLecture)}
+                disabled={!nextLecture}
+                className="rounded-xl p-2 text-slate-300 transition hover:bg-white/10 hover:text-white disabled:opacity-30"
+                title="Next Lecture"
+              >
+                <SkipForward className="h-4 w-4" />
+              </button>
+
+              <button
+                onClick={() => skipSeconds(-10)}
+                className="hidden rounded-lg border border-white/10 px-2 py-1 text-[11px] font-medium text-slate-300 hover:bg-white/10 sm:inline-block"
+              >
+                -10s
+              </button>
+              <button
+                onClick={() => skipSeconds(10)}
+                className="hidden rounded-lg border border-white/10 px-2 py-1 text-[11px] font-medium text-slate-300 hover:bg-white/10 sm:inline-block"
+              >
+                +10s
+              </button>
+
+              <div className="text-xs font-mono text-slate-300">
+                <span className="text-white">{formatTime(currentTime)}</span> / {formatTime(duration || lecture.durationSec)}
+              </div>
+            </div>
+
+            {/* Right Quality, Speed, Volume & Fullscreen */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              {/* Playback Speed */}
+              <select
+                value={playbackRate}
+                onChange={(e) => changeSpeed(parseFloat(e.target.value))}
+                aria-label="Playback speed"
+                className="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-cyan-300 outline-none focus:border-cyan-400"
+              >
+                {[0.75, 1, 1.25, 1.5, 1.75, 2].map((r) => (
+                  <option key={r} value={r} className="bg-slate-900 text-white">
+                    {r}x
+                  </option>
+                ))}
+              </select>
+
+              {/* Stream Quality Selector */}
+              <select
+                value={qualityLabel}
+                onChange={(e) => {
+                  setQualityLabel(e.target.value);
+                  showToast(`Stream profile: ${e.target.value}`);
+                }}
+                aria-label="Stream quality"
+                className="hidden rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-300 outline-none sm:block"
+              >
+                <option value="Auto (1080p HD)" className="bg-slate-900">Auto (1080p)</option>
+                <option value="720p Data Saver" className="bg-slate-900">720p HD</option>
+                <option value="480p Mobile" className="bg-slate-900">480p Saver</option>
+              </select>
+
+              {/* Volume */}
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={toggleMute}
+                  className="rounded-xl p-2 text-slate-300 hover:bg-white/10 hover:text-white"
+                  title="Mute (M)"
+                >
+                  {isMuted || volume === 0 ? <VolumeX className="h-4 w-4 text-rose-400" /> : <Volume2 className="h-4 w-4" />}
+                </button>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value={isMuted ? 0 : volume}
+                  onChange={handleVolumeChange}
+                  aria-label="Volume"
+                  className="hidden h-1.5 w-16 cursor-pointer accent-cyan-400 md:block"
+                />
+              </div>
+
+              <button
+                onClick={toggleFullscreen}
+                className="rounded-xl p-2 text-slate-300 hover:bg-white/10 hover:text-white"
+                title="Fullscreen (F)"
+              >
+                {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Below-Player Interactive Workspace: Timestamped Notes, Summary & Shortcuts */}
+      <div className="rounded-3xl border border-white/10 bg-[#0B1024]/90 p-5 backdrop-blur-xl sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div className="flex gap-2">
+            {[
+              { id: 'notes', label: `Timestamped Notes (${lectureNotes.length})`, icon: FileText },
+              { id: 'overview', label: 'Lecture Brief', icon: BookOpen },
+              { id: 'shortcuts', label: 'Keyboard Shortcuts', icon: Cpu }
+            ].map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                    activeTab === tab.id
+                      ? 'bg-blue-600 text-white shadow-md'
+                      : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <span className="text-xs text-slate-400">Instructor: <strong className="text-slate-200">{lecture.instructor}</strong></span>
+        </div>
+
+        {activeTab === 'notes' && (
+          <div className="mt-4 space-y-4">
+            <form onSubmit={handleSaveNote} className="flex flex-col gap-2.5 sm:flex-row">
+              <div className="relative flex-1">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 rounded bg-cyan-500/20 px-2 py-0.5 font-mono text-xs font-semibold text-cyan-300">
+                  {formatTime(currentTime)}
+                </span>
+                <input
+                  type="text"
+                  value={noteInput}
+                  onChange={(e) => setNoteInput(e.target.value)}
+                  placeholder="Capture a formula, article number, or key insight at current timestamp..."
+                  className="w-full rounded-xl border border-white/10 bg-white/5 py-2.5 pl-20 pr-4 text-sm text-white placeholder-slate-500 outline-none focus:border-cyan-400/50"
+                />
+              </div>
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-5 py-2.5 text-xs font-semibold text-white shadow-lg transition hover:opacity-95"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Pin Note</span>
+              </button>
+            </form>
+
+            {lectureNotes.length === 0 ? (
+              <p className="py-4 text-center text-xs text-slate-500">
+                No notes pinned for this lecture yet. Pause or play and add a timestamped note above.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {lectureNotes.map((n) => (
+                  <div
+                    key={n.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5"
+                  >
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={() => jumpToTimestamp(n.timestamp)}
+                        className="rounded-lg bg-blue-500/20 px-2.5 py-1 font-mono text-xs font-semibold text-blue-300 hover:bg-blue-500/30"
+                      >
+                        ▶ {n.formattedTime}
+                      </button>
+                      <p className="text-sm text-slate-200">{n.text}</p>
+                    </div>
+                    <button
+                      onClick={() => onDeleteNote(n.id)}
+                      className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-500/15 hover:text-rose-400"
+                      title="Delete note"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'overview' && (
+          <div className="mt-4 space-y-2 text-sm text-slate-300">
+            <p className="leading-relaxed">{lecture.summary}</p>
+            <div className="pt-2 text-xs text-slate-400">
+              Hierarchy Path: <span className="text-cyan-300">{course.title}</span> → <span className="text-violet-300">{lecture.subjectName}</span> → {lecture.chapterTitle}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'shortcuts' && (
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {[
+              { key: 'Space / K', desc: 'Play or Pause' },
+              { key: 'J / ←', desc: 'Rewind 10s' },
+              { key: 'L / →', desc: 'Forward 10s' },
+              { key: 'F / M', desc: 'Fullscreen / Mute' }
+            ].map((sc) => (
+              <div key={sc.key} className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                <kbd className="rounded bg-white/10 px-2 py-0.5 font-mono text-xs font-bold text-cyan-300">{sc.key}</kbd>
+                <div className="mt-1.5 text-xs text-slate-400">{sc.desc}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 4. COURSE PLAYER WORKSPACE (Expandable Subject -> Chapter -> Lecture Tree)
+// ============================================================================
+
+function CourseWorkspaceView({
+  course,
+  activeLectureId,
+  onSelectLecture,
+  onBack,
+  completedIds,
+  onToggleComplete,
+  bookmarks,
+  onToggleBookmark,
+  notes,
+  onAddNote,
+  onDeleteNote,
+  onProgressTick,
+  showToast
+}) {
+  const allCourseLectures = useMemo(() => getAllLectures([course]), [course]);
+  const activeLecture = allCourseLectures.find((l) => l.id === activeLectureId) || allCourseLectures[0];
+
+  const [expandedSubjects, setExpandedSubjects] = useState(() =>
+    course.subjects.reduce((acc, s) => ({ ...acc, [s.id]: true }), {})
+  );
+  const [expandedChapters, setExpandedChapters] = useState(() => {
+    const map = {};
+    course.subjects.forEach((s) => s.chapters.forEach((c) => { map[c.id] = true; }));
+    return map;
+  });
+
+  const completedCount = allCourseLectures.filter((l) => completedIds.includes(l.id)).length;
+  const coursePct = allCourseLectures.length > 0 ? Math.round((completedCount / allCourseLectures.length) * 100) : 0;
+
+  if (!activeLecture) {
+    return (
+      <div className="rounded-3xl border border-white/10 bg-[#0B1024] p-10 text-center">
+        <p className="text-lg font-semibold text-white">No lectures published in this course yet.</p>
+        <button onClick={onBack} className="mt-4 rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white">
+          Return to Catalog
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Top Breadcrumb Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0B1024]/80 px-5 py-3.5 backdrop-blur-xl">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+          <button onClick={onBack} className="font-semibold text-cyan-400 hover:underline">
+            ← Courses
+          </button>
+          <ChevronRight className="h-3.5 w-3.5" />
+          <span className="uppercase text-slate-300">{course.examId}</span>
+          <ChevronRight className="h-3.5 w-3.5" />
+          <span className="font-medium text-white">{course.title}</span>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-slate-400">
+            Progress: <strong className="text-cyan-300">{completedCount}/{allCourseLectures.length}</strong> ({coursePct}%)
+          </span>
+          <div className="h-2 w-28 overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-500"
+              style={{ width: `${coursePct}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Main Split Grid: Left Video Player + Right Expandable Syllabus Hierarchy */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <CinematicVideoPlayer
+            course={course}
+            lecture={activeLecture}
+            allCourseLectures={allCourseLectures}
+            onSelectLecture={(lec) => onSelectLecture(course.id, lec.id)}
+            completedIds={completedIds}
+            onToggleComplete={onToggleComplete}
+            bookmarks={bookmarks}
+            onToggleBookmark={onToggleBookmark}
+            notes={notes}
+            onAddNote={onAddNote}
+            onDeleteNote={onDeleteNote}
+            onProgressTick={onProgressTick}
+            showToast={showToast}
+          />
+        </div>
+
+        {/* Right Curriculum Navigator: Subject -> Chapter -> Lecture */}
+        <aside className="lg:col-span-4">
+          <div className="sticky top-24 overflow-hidden rounded-3xl border border-white/10 bg-[#0B1024]/95 shadow-2xl backdrop-blur-xl">
+            <div className="border-b border-white/10 bg-gradient-to-r from-blue-600/15 to-violet-600/15 px-5 py-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-white">Batch Curriculum</h3>
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-300">
+                  {course.batchName}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-slate-400">
+                Subject → Chapter → Ordered Lectures
+              </p>
+            </div>
+
+            <div className="max-h-[640px] divide-y divide-white/10 overflow-y-auto p-3">
+              {course.subjects.map((subject) => {
+                const subOpen = !!expandedSubjects[subject.id];
+                return (
+                  <div key={subject.id} className="py-2 first:pt-0 last:pb-0">
+                    <button
+                      onClick={() =>
+                        setExpandedSubjects((prev) => ({ ...prev, [subject.id]: !prev[subject.id] }))
+                      }
+                      className="flex w-full items-center justify-between rounded-xl bg-white/[0.04] px-3.5 py-2.5 text-left transition hover:bg-white/[0.08]"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Layers className="h-4 w-4 text-violet-400" />
+                        <span className="text-xs font-bold tracking-wide text-white uppercase">
+                          {subject.name}
+                        </span>
+                      </div>
+                      {subOpen ? (
+                        <ChevronDown className="h-4 w-4 text-slate-400" />
+                      ) : (
+                        <ChevronRight className="h-4 w-4 text-slate-400" />
+                      )}
+                    </button>
+
+                    {subOpen && (
+                      <div className="mt-2 space-y-2 pl-2">
+                        {subject.chapters.map((chapter) => {
+                          const chapOpen = !!expandedChapters[chapter.id];
+                          return (
+                            <div key={chapter.id} className="rounded-xl border border-white/5 bg-[#070B19]/70 p-2">
+                              <button
+                                onClick={() =>
+                                  setExpandedChapters((prev) => ({ ...prev, [chapter.id]: !prev[chapter.id] }))
+                                }
+                                className="flex w-full items-center justify-between px-2 py-1.5 text-left"
+                              >
+                                <span className="text-xs font-semibold text-slate-300">{chapter.title}</span>
+                                <span className="text-[11px] text-slate-500">{chapter.lectures.length} lec</span>
+                              </button>
+
+                              {chapOpen && (
+                                <div className="mt-1.5 space-y-1">
+                                  {chapter.lectures.map((lec) => {
+                                    const isCurrent = lec.id === activeLecture.id;
+                                    const done = completedIds.includes(lec.id);
+                                    return (
+                                      <button
+                                        key={lec.id}
+                                        onClick={() => onSelectLecture(course.id, lec.id)}
+                                        className={`flex w-full items-start gap-2.5 rounded-xl px-3 py-2.5 text-left transition ${
+                                          isCurrent
+                                            ? 'border border-blue-500/40 bg-blue-600/20 text-white shadow-sm'
+                                            : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                                        }`}
+                                      >
+                                        <div className="mt-0.5 shrink-0">
+                                          {done ? (
+                                            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                                          ) : isCurrent ? (
+                                            <PlayCircle className="h-4 w-4 text-cyan-400" />
+                                          ) : (
+                                            <Circle className="h-4 w-4 text-slate-600" />
+                                          )}
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                          <div className="line-clamp-2 text-xs font-medium leading-snug">
+                                            {lec.title}
+                                          </div>
+                                          <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500">
+                                            <span>{lec.duration}</span>
+                                            {isCurrent && (
+                                              <span className="font-semibold text-cyan-400">• Now Playing</span>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 5. PERSONALIZED STUDENT DASHBOARD (Rings, Charts, Watch History & Bookmarks)
+// ============================================================================
+
+function StudentDashboardView({
+  courses,
+  completedIds,
+  lectureProgress,
+  watchHistory,
+  bookmarks,
+  notes,
+  onOpenLecture,
+  onToggleBookmark
+}) {
+  const allLectures = useMemo(() => getAllLectures(courses), [courses]);
+  const totalLectures = allLectures.length;
+  const completedCount = completedIds.length;
+  const overallPct = totalLectures > 0 ? Math.round((completedCount / totalLectures) * 100) : 0;
+
+  // Weekly study minutes mock + live boost
+  const weeklyActivity = [
+    { day: 'Mon', mins: 85 },
+    { day: 'Tue', mins: 110 },
+    { day: 'Wed', mins: 70 },
+    { day: 'Thu', mins: 135 },
+    { day: 'Fri', mins: 95 },
+    { day: 'Sat', mins: 150 },
+    { day: 'Sun', mins: 120 + completedCount * 15 },
+  ];
+  const maxMins = Math.max(...weeklyActivity.map((d) => d.mins));
+
+  return (
+    <div className="space-y-8">
+      {/* Header Banner */}
+      <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-r from-[#0D1530] via-[#111938] to-[#0B1024] p-6 sm:p-8">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/15 px-3 py-1 text-xs font-semibold text-cyan-300">
+              <Flame className="h-3.5 w-3.5" /> 14-Day Learning Streak
+            </span>
+            <h1 className="mt-3 text-2xl font-bold text-white sm:text-3xl">
+              Welcome back, Aspirant
+            </h1>
+            <p className="mt-1 text-sm text-slate-400">
+              Track your syllabus mastery, resume paused lectures, and review your pinned notes.
+            </p>
+          </div>
+
+          {/* Animated SVG Progress Ring */}
+          <div className="flex items-center gap-5 rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-4 backdrop-blur-md">
+            <div className="relative h-20 w-20">
+              <svg className="h-20 w-20 -rotate-90" viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="32" stroke="rgba(255,255,255,0.1)" strokeWidth="7" fill="none" />
+                <circle
+                  cx="40"
+                  cy="40"
+                  r="32"
+                  stroke="url(#nexoraGrad)"
+                  strokeWidth="7"
+                  strokeLinecap="round"
+                  fill="none"
+                  strokeDasharray={201}
+                  strokeDashoffset={201 - (201 * overallPct) / 100}
+                  className="transition-all duration-700"
+                />
+                <defs>
+                  <linearGradient id="nexoraGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#3B82F6" />
+                    <stop offset="100%" stopColor="#06B6D4" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div className="absolute inset-0 flex items-center justify-center text-sm font-bold text-white">
+                {overallPct}%
+              </div>
+            </div>
+            <div>
+              <div className="text-xs font-semibold tracking-wider text-slate-400 uppercase">Curriculum Mastery</div>
+              <div className="mt-0.5 text-lg font-bold text-white">
+                {completedCount} / {totalLectures} Lectures
+              </div>
+              <div className="text-xs text-cyan-400">Keep pushing forward</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* KPI Metrics + Weekly Study Analytics Chart */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:col-span-5">
+          {[
+            { label: 'Enrolled Batches', value: courses.length, sub: 'Active 2026 Access', icon: BookOpen, color: 'text-blue-400' },
+            { label: 'Completed Lectures', value: completedCount, sub: 'Verified Watch', icon: CheckCircle2, color: 'text-emerald-400' },
+            { label: 'Saved Bookmarks', value: bookmarks.length, sub: 'Quick Revision', icon: Bookmark, color: 'text-amber-400' },
+            { label: 'Timestamped Notes', value: notes.length, sub: 'Pinned Insights', icon: FileText, color: 'text-violet-400' }
+          ].map((stat) => {
+            const Icon = stat.icon;
+            return (
+              <div key={stat.label} className="rounded-2xl border border-white/10 bg-[#0B1024]/90 p-5">
+                <Icon className={`h-5 w-5 ${stat.color}`} />
+                <div className="mt-3 text-2xl font-extrabold text-white">{stat.value}</div>
+                <div className="text-xs font-semibold text-slate-300">{stat.label}</div>
+                <div className="mt-0.5 text-[11px] text-slate-500">{stat.sub}</div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Weekly Focus Bar Chart */}
+        <div className="rounded-3xl border border-white/10 bg-[#0B1024]/90 p-6 lg:col-span-7">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-base font-bold text-white">Weekly Focus Telemetry</h3>
+              <p className="text-xs text-slate-400">Active video learning minutes across the last 7 days</p>
+            </div>
+            <span className="rounded-xl bg-blue-500/15 px-3 py-1 text-xs font-semibold text-blue-300">
+              12.8 hrs this week
+            </span>
+          </div>
+
+          <div className="mt-6 flex h-40 items-end justify-between gap-3 px-2">
+            {weeklyActivity.map((item) => {
+              const heightPct = Math.round((item.mins / maxMins) * 100);
+              return (
+                <div key={item.day} className="flex flex-1 flex-col items-center gap-2">
+                  <span className="text-[11px] font-medium text-slate-400">{item.mins}m</span>
+                  <div className="flex h-28 w-full items-end rounded-xl bg-white/[0.04] p-1">
+                    <div
+                      className="w-full rounded-lg bg-gradient-to-t from-blue-600 via-indigo-500 to-cyan-400 transition-all duration-500"
+                      style={{ height: `${heightPct}%` }}
+                    />
+                  </div>
+                  <span className="text-xs font-semibold text-slate-300">{item.day}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Course Progress Breakdown */}
+      <div>
+        <h3 className="mb-4 text-lg font-bold text-white">Course Progress Tracker</h3>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {courses.map((course) => {
+            const cLecs = getAllLectures([course]);
+            const done = cLecs.filter((l) => completedIds.includes(l.id)).length;
+            const pct = cLecs.length > 0 ? Math.round((done / cLecs.length) * 100) : 0;
+            return (
+              <div
+                key={course.id}
+                className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0B1024]/90 p-5 transition hover:border-blue-500/40"
+              >
+                <div>
+                  <span className="text-[11px] font-bold tracking-wider text-cyan-400 uppercase">
+                    {course.batchName}
+                  </span>
+                  <h4 className="mt-1 line-clamp-2 text-sm font-bold text-white">{course.title}</h4>
+                  <p className="mt-1 text-xs text-slate-400">{course.instructor}</p>
+                </div>
+
+                <div className="mt-4">
+                  <div className="mb-1.5 flex justify-between text-xs">
+                    <span className="text-slate-400">{done} of {cLecs.length} lectures</span>
+                    <span className="font-bold text-white">{pct}%</span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <button
+                    onClick={() => cLecs[0] && onOpenLecture(course.id, cLecs[0].id)}
+                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 py-2 text-xs font-semibold text-white transition hover:bg-blue-600"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    <span>Resume Batch</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Watch History & Saved Bookmarks */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="rounded-3xl border border-white/10 bg-[#0B1024]/90 p-6">
+          <h3 className="text-base font-bold text-white">Recent Watch History</h3>
+          {watchHistory.length === 0 ? (
+            <p className="mt-4 text-xs text-slate-500">Start watching any lecture to build your history.</p>
+          ) : (
+            <div className="mt-4 space-y-3">
+              {watchHistory.slice(0, 5).map((item) => (
+                <div
+                  key={item.lectureId}
+                  onClick={() => onOpenLecture(item.courseId, item.lectureId)}
+                  className="flex cursor-pointer items-center justify-between rounded-xl border border-white/5 bg-white/[0.03] p-3 transition hover:border-cyan-400/30 hover:bg-white/[0.06]"
+                >
+                  <div className="min-w-0 pr-3">
+                    <div className="truncate text-xs font-bold text-white">{item.lectureTitle}</div>
+                    <div className="truncate text-[11px] text-slate-400">{item.courseTitle}</div>
+                  </div>
+                  <span className="shrink-0 rounded-lg bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-300">
+                    {lectureProgress[item.lectureId] || 15}% watched
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-3xl border border-white/10 bg-[#0B1024]/90 p-6">
+          <h3 className="text-base font-bold text-white">Bookmarked Lectures</h3>
+          {bookmarks.length === 0 ? (
+            <p className="mt-4 text-xs text-slate-500">No bookmarked lectures yet. Click Bookmark inside the player.</p>
+          ) : (
+            <div className="mt-4 space-y-3">
+              {bookmarks.map((bm) => (
+                <div
+                  key={bm.lectureId}
+                  className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.03] p-3"
+                >
+                  <button
+                    onClick={() => onOpenLecture(bm.courseId, bm.lectureId)}
+                    className="min-w-0 flex-1 pr-3 text-left"
+                  >
+                    <div className="truncate text-xs font-bold text-white hover:text-cyan-300">{bm.lectureTitle}</div>
+                    <div className="truncate text-[11px] text-slate-400">{bm.courseTitle}</div>
+                  </button>
+                  <button
+                    onClick={() => onToggleBookmark({ id: bm.lectureId, title: bm.lectureTitle }, { id: bm.courseId, title: bm.courseTitle })}
+                    className="rounded-lg p-1.5 text-amber-400 hover:bg-white/10"
+                    title="Remove Bookmark"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 6. ADMIN CONTROL CENTER (Live CRUD for Exams, Institutes, Courses & Videos)
+// ============================================================================
+
+function AdminControlCenter({
+  exams,
+  setExams,
+  institutes,
+  courses,
+  setCourses,
+  socialSettings,
+  setSocialSettings,
+  onPreviewCommunityPopup,
+  showToast
+}) {
+  const [adminAuthenticated, setAdminAuthenticated] = useState(true);
+  const [passcodeInput, setPasscodeInput] = useState('TECHNITI-ADMIN-2026');
+  const [activeAdminTab, setActiveAdminTab] = useState('courses'); // 'courses' | 'lectures' | 'exams' | 'social' | 'architecture'
+
+  // Create Course Form State
+  const [newCourse, setNewCourse] = useState({
+    title: '',
+    subtitle: '',
+    examId: exams[0]?.id || 'ssc-cgl',
+    instituteId: institutes[0]?.id || 'inst-quantum',
+    instructor: '',
+    batchName: '',
+    level: 'Foundation to Advanced'
+  });
+
+  // Add Authorized Video Lecture Form State
+  const [newLecture, setNewLecture] = useState({
+    courseId: courses[0]?.id || '',
+    subjectName: 'Core Module',
+    chapterTitle: '01. Fundamentals & Concepts',
+    title: '',
+    duration: '40:00',
+    videoUrl: AUTHORIZED_VIDEOS.stream1,
+    summary: ''
+  });
+
+  // Create Exam Form State
+  const [newExam, setNewExam] = useState({
+    name: '',
+    fullName: '',
+    category: 'Central Govt',
+    description: ''
+  });
+
+  const handleCreateCourse = (e) => {
+    e.preventDefault();
+    if (!newCourse.title.trim() || !newCourse.instructor.trim()) return;
+    const created = {
+      id: 'crs-' + Date.now(),
+      title: newCourse.title.trim(),
+      subtitle: newCourse.subtitle.trim() || 'Comprehensive structured batch with HD lectures & notes',
+      examId: newCourse.examId,
+      instituteId: newCourse.instituteId,
+      instructor: newCourse.instructor.trim(),
+      batchName: newCourse.batchName.trim().toUpperCase() || 'NEXORA-2026',
+      level: newCourse.level,
+      language: 'Hinglish',
+      rating: 4.9,
+      enrolled: '1,240',
+      totalDuration: '60 hrs',
+      featured: true,
+      trending: true,
+      gradient: 'from-blue-600/30 via-violet-950/40 to-slate-950',
+      accentColor: '#3B82F6',
+      subjects: [
+        {
+          id: 'sub-' + Date.now(),
+          name: 'Foundation Module',
+          chapters: [
+            {
+              id: 'ch-' + Date.now(),
+              title: '01. Orientation & Strategy Blueprint',
+              lectures: [
+                {
+                  id: 'lec-' + Date.now(),
+                  title: 'Complete Syllabus Breakdown & High-Weightage Topics',
+                  duration: '28:15',
+                  durationSec: 1695,
+                  videoUrl: AUTHORIZED_VIDEOS.stream1,
+                  instructor: newCourse.instructor.trim(),
+                  addedAt: 'Just now',
+                  summary: 'Strategic roadmap and chapter-wise weightage analysis.'
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    };
+    setCourses((prev) => [created, ...prev]);
+    setNewCourse({ ...newCourse, title: '', subtitle: '', instructor: '', batchName: '' });
+    showToast(`Published new course: "${created.title}"`);
+  };
+
+  const handleDeleteCourse = (courseId) => {
+    setCourses((prev) => prev.filter((c) => c.id !== courseId));
+    showToast('Course removed from catalog');
+  };
+
+  const handleAddLecture = (e) => {
+    e.preventDefault();
+    if (!newLecture.courseId || !newLecture.title.trim()) return;
+    setCourses((prev) =>
+      prev.map((c) => {
+        if (c.id !== newLecture.courseId) return c;
+        const updatedSubjects = [...c.subjects];
+        const targetSub = updatedSubjects[0] || {
+          id: 'sub-' + Date.now(),
+          name: newLecture.subjectName,
+          chapters: []
+        };
+        const targetChap = targetSub.chapters[0] || {
+          id: 'ch-' + Date.now(),
+          title: newLecture.chapterTitle,
+          lectures: []
+        };
+        targetChap.lectures = [
+          ...targetChap.lectures,
+          {
+            id: 'lec-' + Date.now(),
+            title: newLecture.title.trim(),
+            duration: newLecture.duration || '35:00',
+            durationSec: 2100,
+            videoUrl: newLecture.videoUrl.trim() || AUTHORIZED_VIDEOS.stream2,
+            instructor: c.instructor,
+            addedAt: 'Just now',
+            summary: newLecture.summary.trim() || 'Authorized cloud-hosted lecture module.'
+          }
+        ];
+        if (!targetSub.chapters[0]) targetSub.chapters = [targetChap];
+        if (!updatedSubjects[0]) updatedSubjects.push(targetSub);
+        return { ...c, subjects: updatedSubjects };
+      })
+    );
+    setNewLecture({ ...newLecture, title: '', summary: '' });
+    showToast('Authorized video lecture added to batch!');
+  };
+
+  const handleCreateExam = (e) => {
+    e.preventDefault();
+    if (!newExam.name.trim()) return;
+    const item = {
+      id: newExam.name.toLowerCase().replace(/\s+/g, '-') + '-' + Date.now(),
+      name: newExam.name.trim(),
+      fullName: newExam.fullName.trim() || newExam.name.trim(),
+      category: newExam.category,
+      description: newExam.description.trim() || 'Structured preparation courses and test series.',
+      courseCount: 4,
+      aspirants: '25K+',
+      accent: '#06B6D4',
+      iconType: 'shield'
+    };
+    setExams((prev) => [...prev, item]);
+    setNewExam({ name: '', fullName: '', category: 'Central Govt', description: '' });
+    showToast(`Added exam category: ${item.name}`);
+  };
+
+  if (!adminAuthenticated) {
+    return (
+      <div className="mx-auto max-w-md rounded-3xl border border-white/10 bg-[#0B1024] p-8 text-center shadow-2xl">
+        <ShieldCheck className="mx-auto h-12 w-12 text-cyan-400" />
+        <h2 className="mt-4 text-xl font-bold text-white">Admin Studio Authentication</h2>
+        <p className="mt-1 text-xs text-slate-400">
+          Role-Based Access Control (RBAC) • Enter studio key to manage courses & media
+        </p>
+        <input
+          type="password"
+          value={passcodeInput}
+          onChange={(e) => setPasscodeInput(e.target.value)}
+          className="mt-5 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-center font-mono text-sm text-white outline-none focus:border-cyan-400"
+        />
+        <button
+          onClick={() => {
+            if (passcodeInput.trim()) {
+              setAdminAuthenticated(true);
+              showToast('Authenticated as Super Admin');
+            }
+          }}
+          className="mt-4 w-full rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 py-2.5 text-sm font-semibold text-white"
+        >
+          Unlock Control Center
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Admin Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-white/10 bg-[#0B1024]/95 p-6">
+        <div>
+          <div className="inline-flex items-center gap-2 rounded-full bg-violet-500/15 px-3 py-1 text-xs font-semibold text-violet-300">
+            <ShieldCheck className="h-3.5 w-3.5" /> Role: Super Administrator (Full CRUD)
+          </div>
+          <h1 className="mt-2 text-2xl font-bold text-white">TechNiti India Admin Control Center</h1>
+          <p className="text-xs text-slate-400">
+            Changes made here update the live student catalog, exam directory, social channels, and video player immediately.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {[
+            { id: 'courses', label: 'Manage Courses' },
+            { id: 'lectures', label: 'Publish Videos' },
+            { id: 'exams', label: 'Exam Categories' },
+            { id: 'social', label: 'Social & Community' },
+            { id: 'architecture', label: 'Backend & Cloud Spec' }
+          ].map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setActiveAdminTab(t.id)}
+              className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                activeAdminTab === t.id
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'bg-white/5 text-slate-300 hover:bg-white/10'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+          <button
+            onClick={() => setAdminAuthenticated(false)}
+            className="rounded-xl border border-white/10 px-3 py-2 text-xs text-slate-400 hover:text-white"
+          >
+            Lock
+          </button>
+        </div>
+      </div>
+
+      {/* Tab 1: Course Manager */}
+      {activeAdminTab === 'courses' && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <form
+            onSubmit={handleCreateCourse}
+            className="space-y-4 rounded-3xl border border-white/10 bg-[#0B1024]/90 p-6 lg:col-span-5"
+          >
+            <h3 className="text-base font-bold text-white">+ Launch New Course Batch</h3>
+            <div>
+              <label className="text-xs text-slate-400">Course Title *</label>
+              <input
+                required
+                value={newCourse.title}
+                onChange={(e) => setNewCourse({ ...newCourse, title: e.target.value })}
+                placeholder="e.g., UPSC CSAT Quantitative & Comprehension"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs text-slate-400">Exam Category</label>
+                <select
+                  value={newCourse.examId}
+                  onChange={(e) => setNewCourse({ ...newCourse, examId: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2.5 text-xs text-white"
+                >
+                  {exams.map((ex) => (
+                    <option key={ex.id} value={ex.id}>{ex.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs text-slate-400">Institute</label>
+                <select
+                  value={newCourse.instituteId}
+                  onChange={(e) => setNewCourse({ ...newCourse, instituteId: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2.5 text-xs text-white"
+                >
+                  {institutes.map((inst) => (
+                    <option key={inst.id} value={inst.id}>{inst.shortName}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs text-slate-400">Lead Instructor *</label>
+                <input
+                  required
+                  value={newCourse.instructor}
+                  onChange={(e) => setNewCourse({ ...newCourse, instructor: e.target.value })}
+                  placeholder="Dr. A. K. Sharma"
+                  className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-sm text-white outline-none"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-slate-400">Batch Code</label>
+                <input
+                  value={newCourse.batchName}
+                  onChange={(e) => setNewCourse({ ...newCourse, batchName: e.target.value })}
+                  placeholder="TITAN-2026"
+                  className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-sm text-white outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs text-slate-400">Subtitle / Highlights</label>
+              <input
+                value={newCourse.subtitle}
+                onChange={(e) => setNewCourse({ ...newCourse, subtitle: e.target.value })}
+                placeholder="Live + Recorded HD modules with PYQ drills"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-sm text-white outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 py-3 text-xs font-bold text-white shadow-lg hover:opacity-95"
+            >
+              Publish Course to Platform
+            </button>
+          </form>
+
+          {/* Active Courses Table */}
+          <div className="space-y-3 rounded-3xl border border-white/10 bg-[#0B1024]/90 p-6 lg:col-span-7">
+            <h3 className="text-base font-bold text-white">Active Courses ({courses.length})</h3>
+            <div className="divide-y divide-white/10">
+              {courses.map((c) => (
+                <div key={c.id} className="flex items-center justify-between gap-4 py-3.5">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded bg-blue-500/20 px-2 py-0.5 text-[10px] font-bold text-blue-300 uppercase">
+                        {c.examId}
+                      </span>
+                      <span className="text-xs text-slate-400">{c.batchName}</span>
+                    </div>
+                    <div className="mt-1 truncate text-sm font-bold text-white">{c.title}</div>
+                    <div className="text-xs text-slate-400">
+                      {c.instructor} • {getAllLectures([c]).length} lectures
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => handleDeleteCourse(c.id)}
+                    className="rounded-xl border border-rose-500/25 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/20"
+                    title="Delete Course"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 2: Publish Authorized Video Lecture */}
+      {activeAdminTab === 'lectures' && (
+        <form
+          onSubmit={handleAddLecture}
+          className="mx-auto max-w-2xl space-y-4 rounded-3xl border border-white/10 bg-[#0B1024]/90 p-6"
+        >
+          <h3 className="text-base font-bold text-white">Attach Authorized Cloud Video Lecture</h3>
+          <p className="text-xs text-slate-400">
+            Supports signed CloudFront / Cloudflare R2 / S3 MP4 and HLS (.m3u8) streams.
+          </p>
+
+          <div>
+            <label className="text-xs text-slate-400">Target Course *</label>
+            <select
+              value={newLecture.courseId}
+              onChange={(e) => setNewLecture({ ...newLecture, courseId: e.target.value })}
+              className="mt-1 w-full rounded-xl border border-white/10 bg-slate-900 px-3.5 py-2.5 text-sm text-white"
+            >
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>{c.title}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <label className="text-xs text-slate-400">Lecture Title *</label>
+              <input
+                required
+                value={newLecture.title}
+                onChange={(e) => setNewLecture({ ...newLecture, title: e.target.value })}
+                placeholder="e.g., Monetary Policy Committee & Repo Rate Dynamics"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-sm text-white"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-slate-400">Duration</label>
+              <input
+                value={newLecture.duration}
+                onChange={(e) => setNewLecture({ ...newLecture, duration: e.target.value })}
+                placeholder="42:10"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-sm text-white"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs text-slate-400">Authorized Stream URL (MP4 / HLS) *</label>
+            <input
+              required
+              value={newLecture.videoUrl}
+              onChange={(e) => setNewLecture({ ...newLecture, videoUrl: e.target.value })}
+              className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 font-mono text-xs text-cyan-300"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs text-slate-400">Lecture Brief / Notes</label>
+            <input
+              value={newLecture.summary}
+              onChange={(e) => setNewLecture({ ...newLecture, summary: e.target.value })}
+              placeholder="Key concepts covered in this session..."
+              className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-sm text-white"
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="w-full rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 py-3 text-xs font-bold text-white shadow-lg"
+          >
+            Append Lecture to Course Syllabus
+          </button>
+        </form>
+      )}
+
+      {/* Tab 3: Exam Categories */}
+      {activeAdminTab === 'exams' && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <form onSubmit={handleCreateExam} className="space-y-4 rounded-3xl border border-white/10 bg-[#0B1024]/90 p-6 lg:col-span-5">
+            <h3 className="text-base font-bold text-white">+ Add Exam Category</h3>
+            <input
+              required
+              value={newExam.name}
+              onChange={(e) => setNewExam({ ...newExam, name: e.target.value })}
+              placeholder="Exam Short Name (e.g., CDS / NDA)"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white"
+            />
+            <input
+              value={newExam.fullName}
+              onChange={(e) => setNewExam({ ...newExam, fullName: e.target.value })}
+              placeholder="Full Official Title"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white"
+            />
+            <input
+              value={newExam.description}
+              onChange={(e) => setNewExam({ ...newExam, description: e.target.value })}
+              placeholder="Syllabus scope & exam tier summary"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white"
+            />
+            <button type="submit" className="w-full rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white">
+              Add Exam Track
+            </button>
+          </form>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-7">
+            {exams.map((ex) => (
+              <div key={ex.id} className="rounded-2xl border border-white/10 bg-[#0B1024]/90 p-4">
+                <div className="text-sm font-bold text-white">{ex.name}</div>
+                <div className="text-xs text-cyan-400">{ex.fullName}</div>
+                <p className="mt-1 line-clamp-2 text-xs text-slate-400">{ex.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tab 4: Social Media & Community Popup Settings */}
+      {activeAdminTab === 'social' && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              showToast('TechNiti India social & community settings saved!');
+            }}
+            className="space-y-4 rounded-3xl border border-white/10 bg-[#0B1024]/90 p-6 lg:col-span-7"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Official Social Media & Community Popup</h3>
+              <button
+                type="button"
+                onClick={onPreviewCommunityPopup}
+                className="rounded-xl border border-cyan-400/30 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/25"
+              >
+                Preview Popup
+              </button>
+            </div>
+
+            <div>
+              <label className="text-xs text-slate-400">Official YouTube Channel URL</label>
+              <input
+                type="url"
+                required
+                value={socialSettings.youtubeUrl}
+                onChange={(e) => setSocialSettings({ ...socialSettings, youtubeUrl: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 font-mono text-xs text-rose-300 outline-none focus:border-rose-400"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs text-slate-400">Official WhatsApp Channel URL</label>
+              <input
+                type="url"
+                required
+                value={socialSettings.whatsappUrl}
+                onChange={(e) => setSocialSettings({ ...socialSettings, whatsappUrl: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 font-mono text-xs text-emerald-300 outline-none focus:border-emerald-400"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs text-slate-400">Community Popup Heading</label>
+              <input
+                type="text"
+                value={socialSettings.popupHeading}
+                onChange={(e) => setSocialSettings({ ...socialSettings, popupHeading: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-sm text-white outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs text-slate-400">Community Popup Description</label>
+              <textarea
+                rows={3}
+                value={socialSettings.popupDescription}
+                onChange={(e) => setSocialSettings({ ...socialSettings, popupDescription: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs leading-relaxed text-white outline-none focus:border-blue-500"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+                <span className="text-xs font-medium text-slate-200">Auto Popup</span>
+                <input
+                  type="checkbox"
+                  checked={socialSettings.popupEnabled}
+                  onChange={(e) => setSocialSettings({ ...socialSettings, popupEnabled: e.target.checked })}
+                  className="h-4 w-4 accent-cyan-400"
+                />
+              </label>
+
+              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+                <span className="text-xs font-medium text-slate-200">Floating Widget</span>
+                <input
+                  type="checkbox"
+                  checked={socialSettings.floatingButtonEnabled}
+                  onChange={(e) =>
+                    setSocialSettings({ ...socialSettings, floatingButtonEnabled: e.target.checked })
+                  }
+                  className="h-4 w-4 accent-cyan-400"
+                />
+              </label>
+
+              <div>
+                <select
+                  aria-label="Popup frequency"
+                  value={socialSettings.popupFrequencyHours}
+                  onChange={(e) =>
+                    setSocialSettings({ ...socialSettings, popupFrequencyHours: Number(e.target.value) })
+                  }
+                  className="h-full w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs font-semibold text-cyan-300 outline-none"
+                >
+                  <option value={0}>Every Session</option>
+                  <option value={12}>Every 12 Hours</option>
+                  <option value={24}>Once per 24 Hours</option>
+                  <option value={72}>Once per 3 Days</option>
+                  <option value={168}>Once per Week</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-3 pt-1">
+              <button
+                type="submit"
+                className="flex-1 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 py-2.5 text-xs font-bold text-white shadow-lg"
+              >
+                Save Social Configuration
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSocialSettings(DEFAULT_SOCIAL_SETTINGS);
+                  try {
+                    localStorage.removeItem('techniti_popup_dismissed_at');
+                  } catch {}
+                  showToast('Reset social links & cleared popup dismissal cache');
+                }}
+                className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-slate-300 hover:bg-white/10"
+              >
+                Reset Defaults
+              </button>
+            </div>
+          </form>
+
+          <div className="space-y-4 rounded-3xl border border-white/10 bg-[#0B1024]/90 p-6 lg:col-span-5">
+            <h3 className="text-base font-bold text-white">Verified Active Endpoints</h3>
+            <p className="text-xs text-slate-400">
+              Test the configured links directly to ensure proper external navigation on desktop and mobile browsers.
+            </p>
+            <div className="space-y-3 pt-2">
+              <a
+                href={socialSettings.youtubeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs font-bold text-white transition hover:bg-rose-500/20"
+              >
+                <span className="flex items-center gap-2.5">
+                  <YoutubeIcon className="h-5 w-5 text-rose-400" />
+                  <span>Test YouTube Channel</span>
+                </span>
+                <span className="text-rose-300">Open ↗</span>
+              </a>
+              <a
+                href={socialSettings.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs font-bold text-white transition hover:bg-emerald-500/20"
+              >
+                <span className="flex items-center gap-2.5">
+                  <WhatsappIcon className="h-5 w-5 text-emerald-400" />
+                  <span>Test WhatsApp Channel</span>
+                </span>
+                <span className="text-emerald-300">Open ↗</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 5: Production Backend & Cloud Architecture Reference */}
+      {activeAdminTab === 'architecture' && (
+        <div className="rounded-3xl border border-white/10 bg-[#0B1024]/95 p-6 space-y-4">
+          <div className="flex items-center gap-2 text-cyan-300">
+            <Cpu className="h-5 w-5" />
+            <h3 className="text-base font-bold text-white">Production Full-Stack Blueprint (Flask + PostgreSQL + Signed HLS)</h3>
+          </div>
+          <p className="text-xs leading-relaxed text-slate-300">
+            This interactive frontend operates with full in-memory + localStorage persistence. To connect your production server:
+          </p>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3 text-xs">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <div className="font-bold text-blue-400">1. Python Flask REST API</div>
+              <p className="mt-1 text-slate-400">
+                JWT HTTP-only cookie auth, RBAC decorators (`@admin_required`), rate-limited search, and signed playback token endpoints.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <div className="font-bold text-violet-400">2. PostgreSQL Relational Schema</div>
+              <p className="mt-1 text-slate-400">
+                Normalized tables for `exams`, `institutes`, `courses`, `batches`, `subjects`, `chapters`, `lectures`, `watch_progress`, and `lecture_notes`.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <div className="font-bold text-cyan-400">3. Cloud Object Storage + CDN</div>
+              <p className="mt-1 text-slate-400">
+                Upload raw master videos to S3 / Cloudflare R2, transcode to adaptive multi-bitrate HLS (1080p/720p/480p), and serve via short-lived signed URLs.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============================================================================
+// 7. MAIN NEXORA APPLICATION SHELL
+// ============================================================================
+
+export default function App() {
+  // Core Navigation State: 'home' | 'explore' | 'exams' | 'institutes' | 'dashboard' | 'player' | 'admin'
+  const [activeView, setActiveView] = useState('home');
+  const [exams, setExams] = useState(INITIAL_EXAMS);
+  const [institutes] = useState(INITIAL_INSTITUTES);
+  const [courses, setCourses] = useState(INITIAL_COURSES);
+
+  // Filters & Selection
+  const [selectedExamFilter, setSelectedExamFilter] = useState('all');
+  const [selectedInstituteId, setSelectedInstituteId] = useState(INITIAL_INSTITUTES[0].id);
+  const [sortBy, setSortBy] = useState('popular');
+  const [activeCourseId, setActiveCourseId] = useState(INITIAL_COURSES[0].id);
+  const [activeLectureId, setActiveLectureId] = useState('lec-101');
+
+  // Global Search Modal / Live Suggestions
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  // User Learning State (Persisted in localStorage)
+  const [completedIds, setCompletedIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('nexora_completed') || '["lec-102"]');
+    } catch {
+      return ['lec-102'];
+    }
+  });
+  const [lectureProgress, setLectureProgress] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('nexora_progress') || '{"lec-101": 45, "lec-201": 62}');
+    } catch {
+      return { 'lec-101': 45, 'lec-201': 62 };
+    }
+  });
+  const [bookmarks, setBookmarks] = useState(() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem('nexora_bookmarks') ||
+          '[{"lectureId":"lec-201","lectureTitle":"Article 14, 19 & 21: The Golden Triangle Analysis","courseId":"crs-upsc-polity","courseTitle":"UPSC CSE Constitutional Architecture & Governance"}]'
+      );
+    } catch {
+      return [];
+    }
+  });
+  const [notes, setNotes] = useState(() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem('nexora_notes') ||
+          '[{"id":"n1","lectureId":"lec-101","lectureTitle":"Similarity of Triangles & Mass Point Geometry","courseTitle":"SSC CGL 2026 Zenith Masterclass","timestamp":145,"formattedTime":"02:25","text":"Ratio of areas of two similar triangles equals the square of the ratio of their corresponding medians."}]'
+      );
+    } catch {
+      return [];
+    }
+  });
+  const [watchHistory, setWatchHistory] = useState([
+    {
+      lectureId: 'lec-101',
+      lectureTitle: 'Similarity of Triangles & Mass Point Geometry',
+      courseId: 'crs-cgl-zenith',
+      courseTitle: 'SSC CGL 2026 Zenith Masterclass: Tier I + Tier II'
+    },
+    {
+      lectureId: 'lec-201',
+      lectureTitle: 'Article 14, 19 & 21: The Golden Triangle Analysis',
+      courseId: 'crs-upsc-polity',
+      courseTitle: 'UPSC CSE Constitutional Architecture & Governance'
+    }
+  ]);
+
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState(null);
+
+  // Official Social Media & Community Popup Settings
+  const [socialSettings, setSocialSettings] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('techniti_social_settings') || 'null');
+      return saved ? { ...DEFAULT_SOCIAL_SETTINGS, ...saved } : DEFAULT_SOCIAL_SETTINGS;
+    } catch {
+      return DEFAULT_SOCIAL_SETTINGS;
+    }
+  });
+  const [communityPopupOpen, setCommunityPopupOpen] = useState(false);
+  const [floatingMenuOpen, setFloatingMenuOpen] = useState(false);
+
+  const showToast = useCallback((msg) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((prev) => (prev === msg ? null : prev));
+    }, 3200);
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('techniti_social_settings', JSON.stringify(socialSettings));
+    } catch {}
+  }, [socialSettings]);
+
+  // Smart Community Popup Display Logic:
+  // - Delayed on first visit
+  // - Respects dismissal frequency in localStorage
+  // - Never interrupts active video playback ('player' view)
+  useEffect(() => {
+    if (!socialSettings.popupEnabled) return;
+    if (activeView === 'player') return;
+
+    try {
+      const lastDismissed = Number(localStorage.getItem('techniti_popup_dismissed_at') || '0');
+      const cooldownMs = (socialSettings.popupFrequencyHours ?? 24) * 3600 * 1000;
+      if (lastDismissed > 0 && cooldownMs > 0 && Date.now() - lastDismissed < cooldownMs) {
+        return;
+      }
+    } catch {}
+
+    const timer = setTimeout(() => {
+      setCommunityPopupOpen(true);
+    }, 2800);
+
+    return () => clearTimeout(timer);
+  }, [socialSettings.popupEnabled, socialSettings.popupFrequencyHours]);
+
+  const dismissCommunityPopup = useCallback(() => {
+    setCommunityPopupOpen(false);
+    try {
+      localStorage.setItem('techniti_popup_dismissed_at', String(Date.now()));
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('nexora_completed', JSON.stringify(completedIds));
+      localStorage.setItem('nexora_progress', JSON.stringify(lectureProgress));
+      localStorage.setItem('nexora_bookmarks', JSON.stringify(bookmarks));
+      localStorage.setItem('nexora_notes', JSON.stringify(notes));
+    } catch {}
+  }, [completedIds, lectureProgress, bookmarks, notes]);
+
+  const allLectures = useMemo(() => getAllLectures(courses), [courses]);
+
+  // Open specific lecture in the cinematic player
+  const openLectureInPlayer = (courseId, lectureId) => {
+    const targetCourse = courses.find((c) => c.id === courseId) || courses[0];
+    const courseLecs = getAllLectures([targetCourse]);
+    const targetLec = courseLecs.find((l) => l.id === lectureId) || courseLecs[0];
+    if (!targetCourse || !targetLec) return;
+
+    setActiveCourseId(targetCourse.id);
+    setActiveLectureId(targetLec.id);
+    setActiveView('player');
+    setSearchOpen(false);
+
+    setWatchHistory((prev) => {
+      const filtered = prev.filter((item) => item.lectureId !== targetLec.id);
+      return [
+        {
+          lectureId: targetLec.id,
+          lectureTitle: targetLec.title,
+          courseId: targetCourse.id,
+          courseTitle: targetCourse.title
+        },
+        ...filtered
+      ].slice(0, 10);
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const toggleComplete = (lectureId) => {
+    setCompletedIds((prev) => {
+      const exists = prev.includes(lectureId);
+      const next = exists ? prev.filter((id) => id !== lectureId) : [...prev, lectureId];
+      showToast(exists ? 'Marked lecture as incomplete' : 'Lecture marked completed! Progress synced.');
+      return next;
+    });
+  };
+
+  const toggleBookmark = (lecture, course) => {
+    setBookmarks((prev) => {
+      const exists = prev.some((b) => b.lectureId === lecture.id);
+      if (exists) {
+        showToast('Removed from bookmarks');
+        return prev.filter((b) => b.lectureId !== lecture.id);
+      }
+      showToast('Lecture bookmarked to your dashboard');
+      return [
+        {
+          lectureId: lecture.id,
+          lectureTitle: lecture.title,
+          courseId: course.id,
+          courseTitle: course.title
+        },
+        ...prev
+      ];
+    });
+  };
+
+  const handleProgressTick = useCallback((lectureId, pct) => {
+    setLectureProgress((prev) => {
+      if ((prev[lectureId] || 0) >= pct) return prev;
+      return { ...prev, [lectureId]: pct };
+    });
+  }, []);
+
+  // Filtered & Sorted Courses for Catalog
+  const filteredCourses = useMemo(() => {
+    let list = [...courses];
+    if (selectedExamFilter !== 'all') {
+      list = list.filter((c) => c.examId === selectedExamFilter);
+    }
+    if (sortBy === 'rating') {
+      list.sort((a, b) => b.rating - a.rating);
+    } else if (sortBy === 'lectures') {
+      list.sort((a, b) => getAllLectures([b]).length - getAllLectures([a]).length);
+    }
+    return list;
+  }, [courses, selectedExamFilter, sortBy]);
+
+  // Global Instant Search Results
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return { exams: [], institutes: [], courses: [], lectures: [] };
+    return {
+      exams: exams.filter((e) => e.name.toLowerCase().includes(q) || e.fullName.toLowerCase().includes(q)),
+      institutes: institutes.filter((i) => i.name.toLowerCase().includes(q) || i.tagline.toLowerCase().includes(q)),
+      courses: courses.filter(
+        (c) =>
+          c.title.toLowerCase().includes(q) ||
+          c.instructor.toLowerCase().includes(q) ||
+          c.batchName.toLowerCase().includes(q)
+      ),
+      lectures: allLectures.filter(
+        (l) => l.title.toLowerCase().includes(q) || l.subjectName.toLowerCase().includes(q)
+      )
+    };
+  }, [searchQuery, exams, institutes, courses, allLectures]);
+
+  const activeCourse = courses.find((c) => c.id === activeCourseId) || courses[0];
+  const selectedInstitute = institutes.find((i) => i.id === selectedInstituteId) || institutes[0];
+
+  const navItems = [
+    { id: 'home', label: 'Home', icon: Sparkles },
+    { id: 'explore', label: 'Explore', icon: Compass },
+    { id: 'exams', label: 'Exams', icon: GraduationCap },
+    { id: 'institutes', label: 'Institutes', icon: Building2 },
+    { id: 'dashboard', label: 'My Learning', icon: LayoutDashboard },
+    { id: 'admin', label: 'Admin Studio', icon: ShieldCheck }
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#050814] text-slate-100 selection:bg-blue-500/30 selection:text-cyan-200 pb-24 md:pb-12">
+      {/* Subtle Top Ambient Aura */}
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-0 h-72 bg-gradient-to-b from-blue-950/25 via-indigo-950/10 to-transparent" />
+
+      {/* ====================================================================
+          TOP GLASSMORPHIC NAVIGATION BAR
+      ==================================================================== */}
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#050814]/85 backdrop-blur-2xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          {/* Custom SVG TechNiti India Brand Identity */}
+          <button
+            onClick={() => setActiveView('home')}
+            className="group flex items-center gap-3 text-left focus:outline-none"
+          >
+            <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 via-indigo-600 to-violet-600 p-[1px] shadow-[0_0_25px_rgba(59,130,246,0.45)]">
+              <div className="flex h-full w-full items-center justify-center rounded-[11px] bg-[#070B19]">
+                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M5 7H19M12 7V18M8 12H16"
+                    stroke="url(#logoGrad)"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <circle cx="12" cy="4.5" r="1.8" fill="#38BDF8" />
+                  <defs>
+                    <linearGradient id="logoGrad" x1="4" y1="6" x2="20" y2="18" gradientUnits="userSpaceOnUse">
+                      <stop stopColor="#38BDF8" />
+                      <stop offset="0.5" stopColor="#60A5FA" />
+                      <stop offset="1" stopColor="#A78BFA" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+            </div>
+            <div>
+              <span className="block text-base font-extrabold tracking-wide text-white">TechNiti India</span>
+              <span className="hidden text-[10px] font-medium tracking-widest text-cyan-400 uppercase sm:block">
+                Learn Smart. Stay Ahead.
+              </span>
+            </div>
+          </button>
+
+          {/* Desktop Center Navigation */}
+          <nav className="hidden items-center gap-1 lg:flex">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeView === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveView(item.id)}
+                  className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
+                    active
+                      ? 'bg-white/10 text-white shadow-inner'
+                      : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                  }`}
+                >
+                  <Icon className={`h-3.5 w-3.5 ${active ? 'text-cyan-400' : ''}`} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Right Global Search Trigger, Notifications & Profile */}
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs text-slate-400 transition hover:border-cyan-400/40 hover:text-white"
+            >
+              <Search className="h-3.5 w-3.5 text-cyan-400" />
+              <span className="hidden sm:inline">Search exams, courses, lectures...</span>
+              <span className="sm:hidden">Search</span>
+            </button>
+
+            <div className="relative">
+              <button
+                onClick={() => setNotificationsOpen((o) => !o)}
+                aria-label="Notifications"
+                className="relative rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:bg-white/10 hover:text-white"
+              >
+                <Bell className="h-4 w-4" />
+                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-cyan-400" />
+              </button>
+
+              {notificationsOpen && (
+                <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-white/15 bg-[#0B1024] p-4 shadow-2xl">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                    <span className="text-xs font-bold text-white">Platform Alerts</span>
+                    <button onClick={() => setNotificationsOpen(false)} className="text-slate-400 hover:text-white">
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <div className="mt-2.5 space-y-2.5 text-xs">
+                    <div className="rounded-xl bg-white/[0.04] p-2.5">
+                      <div className="font-semibold text-cyan-300">New Tier-II Geometry Lecture</div>
+                      <p className="mt-0.5 text-slate-400">Er. Siddharth Verma uploaded Mass Point Geometry.</p>
+                    </div>
+                    <div className="rounded-xl bg-white/[0.04] p-2.5">
+                      <div className="font-semibold text-violet-300">14-Day Streak Active</div>
+                      <p className="mt-0.5 text-slate-400">You’re in the top 5% of consistent learners this week.</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              onClick={() => setActiveView('dashboard')}
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-violet-600 text-xs font-bold text-white shadow-md"
+              title="My Learning Dashboard"
+            >
+              TI
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* ====================================================================
+          GLOBAL SEARCH OVERLAY MODAL
+      ==================================================================== */}
+      {searchOpen && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 p-4 pt-16 backdrop-blur-md">
+          <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-white/15 bg-[#0B1024] shadow-2xl">
+            <div className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
+              <Search className="h-5 w-5 text-cyan-400" />
+              <input
+                autoFocus
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search SSC CGL, UPSC, BPSC, Polity, Geometry, Institutes..."
+                className="flex-1 bg-transparent text-sm text-white placeholder-slate-500 outline-none"
+              />
+              <button
+                onClick={() => setSearchOpen(false)}
+                className="rounded-lg bg-white/10 p-1.5 text-slate-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="max-h-[65vh] overflow-y-auto p-5">
+              {!searchQuery.trim() ? (
+                <div>
+                  <div className="text-xs font-semibold text-slate-400 uppercase">Trending Searches</div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {['SSC CGL', 'UPSC Polity', 'BPSC', 'Geometry', 'Railway NTPC', 'Reasoning'].map((tag) => (
+                      <button
+                        key={tag}
+                        onClick={() => setSearchQuery(tag)}
+                        className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-300 hover:border-cyan-400/40 hover:text-white"
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  {searchResults.exams.length > 0 && (
+                    <div>
+                      <div className="text-xs font-bold text-cyan-400 uppercase">Exams</div>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {searchResults.exams.map((ex) => (
+                          <button
+                            key={ex.id}
+                            onClick={() => {
+                              setSelectedExamFilter(ex.id);
+                              setActiveView('explore');
+                              setSearchOpen(false);
+                            }}
+                            className="rounded-xl border border-blue-500/30 bg-blue-500/10 px-3 py-1.5 text-xs font-semibold text-white"
+                          >
+                            {ex.name} • {ex.fullName}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {searchResults.courses.length > 0 && (
+                    <div>
+                      <div className="text-xs font-bold text-violet-400 uppercase">Courses</div>
+                      <div className="mt-2 space-y-2">
+                        {searchResults.courses.map((c) => (
+                          <button
+                            key={c.id}
+                            onClick={() => openLectureInPlayer(c.id, getAllLectures([c])[0]?.id)}
+                            className="flex w-full items-center justify-between rounded-xl bg-white/[0.04] p-3 text-left hover:bg-white/10"
+                          >
+                            <div>
+                              <div className="text-xs font-bold text-white">{c.title}</div>
+                              <div className="text-[11px] text-slate-400">{c.instructor} • {c.batchName}</div>
+                            </div>
+                            <PlayCircle className="h-4 w-4 text-cyan-400" />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {searchResults.lectures.length > 0 && (
+                    <div>
+                      <div className="text-xs font-bold text-emerald-400 uppercase">Video Lectures</div>
+                      <div className="mt-2 space-y-2">
+                        {searchResults.lectures.map((lec) => (
+                          <button
+                            key={lec.id}
+                            onClick={() => openLectureInPlayer(lec.courseId, lec.id)}
+                            className="flex w-full items-center justify-between rounded-xl bg-white/[0.04] p-3 text-left hover:bg-white/10"
+                          >
+                            <div>
+                              <div className="text-xs font-bold text-white">{lec.title}</div>
+                              <div className="text-[11px] text-slate-400">{lec.courseTitle} • {lec.duration}</div>
+                            </div>
+                            <span className="text-xs font-semibold text-cyan-400">Watch →</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {searchResults.exams.length === 0 &&
+                    searchResults.courses.length === 0 &&
+                    searchResults.lectures.length === 0 && (
+                      <p className="py-6 text-center text-xs text-slate-400">
+                        No matching exams, courses, or lectures found for "{searchQuery}".
+                      </p>
+                    )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ====================================================================
+          MAIN DYNAMIC CONTENT CANVAS
+      ==================================================================== */}
+      <main className="relative z-10 mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+        {/* VIEW 1: HOMEPAGE */}
+        {activeView === 'home' && (
+          <div className="space-y-16">
+            {/* Signature 3D Hero */}
+            <Hero3DStage
+              onExploreClick={() => setActiveView('explore')}
+              onStartClick={() => openLectureInPlayer(courses[0].id, getAllLectures([courses[0]])[0]?.id)}
+            />
+
+            {/* 7. Continue Watching Strip (High-Utility Personalized Row) */}
+            {watchHistory.length > 0 && (
+              <section>
+                <div className="mb-4 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <Clock className="h-5 w-5 text-cyan-400" />
+                    <h2 className="text-lg font-bold text-white sm:text-xl">Continue Watching</h2>
+                  </div>
+                  <button
+                    onClick={() => setActiveView('dashboard')}
+                    className="text-xs font-semibold text-cyan-400 hover:underline"
+                  >
+                    Full Dashboard →
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {watchHistory.slice(0, 2).map((item) => {
+                    const pct = lectureProgress[item.lectureId] || 35;
+                    return (
+                      <div
+                        key={item.lectureId}
+                        onClick={() => openLectureInPlayer(item.courseId, item.lectureId)}
+                        className="group flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0B1024]/90 p-4 transition-all hover:border-cyan-400/40 hover:bg-[#0E1530]"
+                      >
+                        <div className="flex items-center gap-4 min-w-0">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-lg transition-transform group-hover:scale-105">
+                            <Play className="ml-0.5 h-5 w-5 fill-white" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-bold text-white group-hover:text-cyan-300">
+                              {item.lectureTitle}
+                            </div>
+                            <div className="truncate text-xs text-slate-400">{item.courseTitle}</div>
+                            <div className="mt-2 h-1.5 w-40 overflow-hidden rounded-full bg-white/10">
+                              <div className="h-full rounded-full bg-cyan-400" style={{ width: `${pct}%` }} />
+                            </div>
+                          </div>
+                        </div>
+                        <span className="shrink-0 rounded-xl bg-white/5 px-3 py-1.5 text-xs font-semibold text-cyan-300">
+                          Resume
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {/* 1. Featured Courses */}
+            <section>
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <span className="text-xs font-bold tracking-widest text-blue-400 uppercase">Flagship Programs</span>
+                  <h2 className="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Featured Courses</h2>
+                </div>
+                <button
+                  onClick={() => setActiveView('explore')}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-400 hover:underline"
+                >
+                  <span>Browse Full Library</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {courses.filter((c) => c.featured).map((course) => {
+                  const lecs = getAllLectures([course]);
+                  const done = lecs.filter((l) => completedIds.includes(l.id)).length;
+                  const pct = lecs.length > 0 ? Math.round((done / lecs.length) * 100) : 0;
+                  const inst = institutes.find((i) => i.id === course.instituteId);
+                  return (
+                    <article
+                      key={course.id}
+                      className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-white/10 bg-[#0B1024]/95 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-blue-500/40"
+                    >
+                      <div>
+                        {/* Art-Directed Gradient Thumbnail */}
+                        <div className={`relative h-44 bg-gradient-to-br ${course.gradient} p-5 flex flex-col justify-between`}>
+                          <div className="flex items-center justify-between">
+                            <span className="rounded-lg border border-white/15 bg-black/40 px-2.5 py-1 text-[10px] font-bold tracking-wider text-white uppercase backdrop-blur-md">
+                              {course.examId}
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-lg bg-black/40 px-2.5 py-1 text-xs font-bold text-amber-300 backdrop-blur-md">
+                              <Star className="h-3 w-3 fill-amber-300" /> {course.rating}
+                            </span>
+                          </div>
+
+                          <div>
+                            <span className="rounded-md bg-cyan-500/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-200">
+                              {course.batchName}
+                            </span>
+                            <h3 className="mt-1.5 line-clamp-2 text-base font-extrabold leading-snug text-white">
+                              {course.title}
+                            </h3>
+                          </div>
+                        </div>
+
+                        <div className="p-5">
+                          <div className="text-xs font-medium text-slate-300">{course.instructor}</div>
+                          <div className="text-[11px] text-slate-500">{inst?.name}</div>
+
+                          <div className="mt-4 flex items-center justify-between text-xs text-slate-400">
+                            <span>{lecs.length} Core Modules</span>
+                            <span>{course.totalDuration}</span>
+                            <span>{course.enrolled} learners</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="border-t border-white/10 px-5 py-4">
+                        <div className="mb-2 flex justify-between text-[11px]">
+                          <span className="text-slate-400">Completion</span>
+                          <span className="font-semibold text-cyan-300">{pct}%</span>
+                        </div>
+                        <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                          <div className="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400" style={{ width: `${pct}%` }} />
+                        </div>
+                        <button
+                          onClick={() => openLectureInPlayer(course.id, lecs[0]?.id)}
+                          className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 py-2.5 text-xs font-bold text-white shadow-md transition hover:from-blue-500 hover:to-indigo-500"
+                        >
+                          <Play className="h-3.5 w-3.5 fill-white" />
+                          <span>Watch Course</span>
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* 2. Popular Exams Discovery Grid */}
+            <section>
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <span className="text-xs font-bold tracking-widest text-violet-400 uppercase">Target Tracks</span>
+                  <h2 className="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Popular Exams</h2>
+                </div>
+                <button
+                  onClick={() => setActiveView('exams')}
+                  className="text-xs font-semibold text-cyan-400 hover:underline"
+                >
+                  View All 10+ Exam Tracks →
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+                {exams.slice(0, 10).map((ex) => (
+                  <button
+                    key={ex.id}
+                    onClick={() => {
+                      setSelectedExamFilter(ex.id);
+                      setActiveView('explore');
+                    }}
+                    className="group rounded-2xl border border-white/10 bg-[#0B1024]/90 p-4 text-left transition-all hover:-translate-y-1 hover:border-cyan-400/40 hover:bg-[#0F1631]"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="rounded-lg bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-slate-400">
+                        {ex.category}
+                      </span>
+                      <GraduationCap className="h-4 w-4 text-cyan-400 transition-transform group-hover:scale-110" />
+                    </div>
+                    <div className="mt-3 text-base font-extrabold text-white group-hover:text-cyan-300">
+                      {ex.name}
+                    </div>
+                    <div className="mt-0.5 line-clamp-1 text-[11px] text-slate-400">{ex.fullName}</div>
+                    <div className="mt-3 flex items-center justify-between border-t border-white/5 pt-2.5 text-[11px]">
+                      <span className="font-semibold text-blue-400">{ex.courseCount} Courses</span>
+                      <span className="text-slate-500">{ex.aspirants}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* 3. Top Institutes Spotlight */}
+            <section>
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <span className="text-xs font-bold tracking-widest text-cyan-400 uppercase">Academic Partners</span>
+                  <h2 className="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Top Institutes</h2>
+                </div>
+                <button
+                  onClick={() => setActiveView('institutes')}
+                  className="text-xs font-semibold text-cyan-400 hover:underline"
+                >
+                  Open Institute Directory →
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                {institutes.map((inst) => (
+                  <div
+                    key={inst.id}
+                    onClick={() => {
+                      setSelectedInstituteId(inst.id);
+                      setActiveView('institutes');
+                    }}
+                    className="group cursor-pointer rounded-3xl border border-white/10 bg-[#0B1024]/90 p-6 transition hover:border-violet-400/40"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-center gap-4">
+                        <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${inst.accent} text-sm font-black text-white shadow-lg`}>
+                          {inst.shortName.slice(0, 4)}
+                        </div>
+                        <div>
+                          <h3 className="text-base font-bold text-white group-hover:text-cyan-300">{inst.name}</h3>
+                          <p className="text-xs font-medium text-cyan-400">{inst.tagline}</p>
+                        </div>
+                      </div>
+                      <span className="rounded-xl bg-white/5 px-2.5 py-1 text-xs font-bold text-amber-300">
+                        ★ {inst.rating}
+                      </span>
+                    </div>
+                    <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-slate-400">{inst.description}</p>
+                    <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs text-slate-400">
+                      <span>{inst.students} Enrolled Students</span>
+                      <span className="font-semibold text-white group-hover:text-cyan-300">Explore Faculty & Batches →</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* 4. Trending Batches & 5. Recently Added Lectures Split */}
+            <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+              <div className="space-y-4 lg:col-span-6">
+                <h2 className="text-xl font-extrabold text-white">Trending 2026 Batches</h2>
+                <div className="space-y-3">
+                  {courses.filter((c) => c.trending).map((batch) => (
+                    <div
+                      key={batch.id}
+                      onClick={() => openLectureInPlayer(batch.id, getAllLectures([batch])[0]?.id)}
+                      className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0B1024]/90 p-4 transition hover:border-blue-500/40"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="rounded bg-violet-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-violet-300">
+                            {batch.batchName}
+                          </span>
+                          <span className="text-[11px] text-slate-400">{batch.level}</span>
+                        </div>
+                        <div className="mt-1 truncate text-sm font-bold text-white">{batch.title}</div>
+                        <div className="text-xs text-slate-400">By {batch.instructor}</div>
+                      </div>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-cyan-400" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-4 lg:col-span-6">
+                <h2 className="text-xl font-extrabold text-white">Recently Added Lectures</h2>
+                <div className="space-y-3">
+                  {allLectures.slice(0, 4).map((lec) => (
+                    <div
+                      key={lec.id}
+                      onClick={() => openLectureInPlayer(lec.courseId, lec.id)}
+                      className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0B1024]/90 p-4 transition hover:border-cyan-400/40"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-cyan-400">
+                          <Video className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-bold text-white">{lec.title}</div>
+                          <div className="truncate text-xs text-slate-400">
+                            {lec.subjectName} • {lec.addedAt}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="shrink-0 font-mono text-xs text-slate-300">{lec.duration}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* 6. Popular Subjects Bento Grid */}
+            <section>
+              <h2 className="mb-6 text-2xl font-extrabold text-white">Popular Subjects</h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {POPULAR_SUBJECTS.map((sub) => (
+                  <div
+                    key={sub.id}
+                    onClick={() => setActiveView('explore')}
+                    className={`cursor-pointer rounded-2xl border ${sub.border} bg-gradient-to-br ${sub.color} p-5 transition hover:scale-[1.01]`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="rounded-md bg-black/30 px-2.5 py-0.5 text-[10px] font-bold text-white uppercase">
+                        {sub.tag}
+                      </span>
+                      <span className="text-xs font-semibold text-slate-300">{sub.hours}</span>
+                    </div>
+                    <h3 className="mt-3 text-base font-bold text-white">{sub.name}</h3>
+                    <p className="mt-1 text-xs text-slate-300">{sub.courses} Structured Modules</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* 8. Student Learning Statistics & 10. Topper Testimonials */}
+            <section className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#0B1229] via-[#090E21] to-[#0E1028] p-8 sm:p-10">
+              <div className="grid grid-cols-2 gap-6 border-b border-white/10 pb-8 md:grid-cols-4">
+                <div>
+                  <div className="text-3xl font-black text-white">480K+</div>
+                  <div className="mt-1 text-xs text-slate-400">Active Serious Aspirants</div>
+                </div>
+                <div>
+                  <div className="text-3xl font-black text-cyan-400">12,400+</div>
+                  <div className="mt-1 text-xs text-slate-400">Final Selections Across Exams</div>
+                </div>
+                <div>
+                  <div className="text-3xl font-black text-violet-400">99.94%</div>
+                  <div className="mt-1 text-xs text-slate-400">Low-Latency Stream Uptime</div>
+                </div>
+                <div>
+                  <div className="text-3xl font-black text-blue-400">4.92/5</div>
+                  <div className="mt-1 text-xs text-slate-400">Verified Student Satisfaction</div>
+                </div>
+              </div>
+
+              <div className="mt-8">
+                <h3 className="text-lg font-bold text-white">Voices of Selection</h3>
+                <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-3">
+                  {TESTIMONIALS.map((t) => (
+                    <div key={t.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                      <p className="text-xs leading-relaxed text-slate-300">"{t.quote}"</p>
+                      <div className="mt-4 flex items-center gap-3">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-600/30 text-xs font-bold text-cyan-300">
+                          {t.avatar}
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold text-white">{t.name}</div>
+                          <div className="text-[11px] font-semibold text-cyan-400">{t.rank}</div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* VIEW 2: COURSE LIBRARY (ADVANCED FILTERING & SORTING) */}
+        {activeView === 'explore' && (
+          <div className="space-y-6">
+            <div className="flex flex-col justify-between gap-4 rounded-3xl border border-white/10 bg-[#0B1024]/90 p-6 md:flex-row md:items-center">
+              <div>
+                <h1 className="text-2xl font-extrabold text-white">NEXORA Course Library</h1>
+                <p className="text-xs text-slate-400">
+                  Filter by competitive examination track or sort by highest topper ratings
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <select
+                  value={selectedExamFilter}
+                  onChange={(e) => setSelectedExamFilter(e.target.value)}
+                  className="rounded-xl border border-white/15 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white outline-none"
+                >
+                  <option value="all">All Exam Categories ({courses.length})</option>
+                  {exams.map((ex) => (
+                    <option key={ex.id} value={ex.id}>{ex.name}</option>
+                  ))}
+                </select>
+
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="rounded-xl border border-white/15 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-cyan-300 outline-none"
+                >
+                  <option value="popular">Sort: Featured & Popular</option>
+                  <option value="rating">Sort: Highest Rated</option>
+                  <option value="lectures">Sort: Most Lectures</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {filteredCourses.map((course) => {
+                const lecs = getAllLectures([course]);
+                const done = lecs.filter((l) => completedIds.includes(l.id)).length;
+                const pct = lecs.length > 0 ? Math.round((done / lecs.length) * 100) : 0;
+                const inst = institutes.find((i) => i.id === course.instituteId);
+                return (
+                  <div
+                    key={course.id}
+                    className="flex flex-col justify-between overflow-hidden rounded-3xl border border-white/10 bg-[#0B1024]/95 shadow-xl"
+                  >
+                    <div>
+                      <div className={`h-36 bg-gradient-to-br ${course.gradient} p-5 flex flex-col justify-between`}>
+                        <div className="flex justify-between">
+                          <span className="rounded bg-black/40 px-2 py-0.5 text-[10px] font-bold text-cyan-300 uppercase">
+                            {course.examId}
+                          </span>
+                          <span className="text-xs font-bold text-amber-300">★ {course.rating}</span>
+                        </div>
+                        <h3 className="line-clamp-2 text-base font-extrabold text-white">{course.title}</h3>
+                      </div>
+                      <div className="p-5">
+                        <div className="text-xs font-semibold text-white">{course.instructor}</div>
+                        <div className="text-[11px] text-slate-400">{inst?.name} • {course.batchName}</div>
+                        <p className="mt-2 line-clamp-2 text-xs text-slate-400">{course.subtitle}</p>
+                      </div>
+                    </div>
+                    <div className="border-t border-white/10 p-5">
+                      <div className="mb-2 flex justify-between text-xs text-slate-400">
+                        <span>{lecs.length} Lectures</span>
+                        <span>{pct}% Complete</span>
+                      </div>
+                      <button
+                        onClick={() => openLectureInPlayer(course.id, lecs[0]?.id)}
+                        className="w-full rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white transition hover:bg-blue-500"
+                      >
+                        Open Batch Player
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* VIEW 3: EXAM EXPLORER */}
+        {activeView === 'exams' && (
+          <div className="space-y-6">
+            <div className="rounded-3xl border border-white/10 bg-[#0B1024]/90 p-6">
+              <h1 className="text-2xl font-extrabold text-white">Exam Discovery Directory</h1>
+              <p className="mt-1 text-xs text-slate-400">
+                Select an examination track to inspect specialized batches, institutes, and syllabus roadmaps.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {exams.map((ex) => (
+                <div
+                  key={ex.id}
+                  className="flex flex-col justify-between rounded-3xl border border-white/10 bg-[#0B1024]/95 p-6 transition hover:border-cyan-400/40"
+                >
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="rounded-full bg-blue-500/15 px-3 py-1 text-[11px] font-semibold text-blue-300">
+                        {ex.category}
+                      </span>
+                      <span className="text-xs font-bold text-cyan-400">{ex.courseCount} Courses</span>
+                    </div>
+                    <h2 className="mt-4 text-xl font-extrabold text-white">{ex.name}</h2>
+                    <div className="text-xs font-medium text-slate-300">{ex.fullName}</div>
+                    <p className="mt-3 text-xs leading-relaxed text-slate-400">{ex.description}</p>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      setSelectedExamFilter(ex.id);
+                      setActiveView('explore');
+                    }}
+                    className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 py-2.5 text-xs font-bold text-white transition hover:bg-blue-600"
+                  >
+                    <span>Explore {ex.name} Batches</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* VIEW 4: INSTITUTE DIRECTORY */}
+        {activeView === 'institutes' && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap gap-3">
+              {institutes.map((inst) => (
+                <button
+                  key={inst.id}
+                  onClick={() => setSelectedInstituteId(inst.id)}
+                  className={`rounded-2xl border px-4 py-2.5 text-xs font-bold transition ${
+                    selectedInstitute.id === inst.id
+                      ? 'border-cyan-400 bg-blue-600/20 text-white'
+                      : 'border-white/10 bg-[#0B1024] text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {inst.shortName}
+                </button>
+              ))}
+            </div>
+
+            <div className="rounded-3xl border border-white/10 bg-[#0B1024]/95 p-6 sm:p-8">
+              <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-6 md:flex-row md:items-center">
+                <div className="flex items-center gap-4">
+                  <div className={`flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${selectedInstitute.accent} text-base font-black text-white`}>
+                    {selectedInstitute.shortName.slice(0, 4)}
+                  </div>
+                  <div>
+                    <h1 className="text-xl font-extrabold text-white sm:text-2xl">{selectedInstitute.name}</h1>
+                    <p className="text-xs font-medium text-cyan-400">{selectedInstitute.tagline} • {selectedInstitute.location}</p>
+                  </div>
+                </div>
+                <div className="text-xs text-slate-300">
+                  <span className="font-bold text-amber-300">★ {selectedInstitute.rating}</span> • {selectedInstitute.students} Students
+                </div>
+              </div>
+
+              <p className="mt-4 text-sm text-slate-300">{selectedInstitute.description}</p>
+
+              {/* Faculty Grid */}
+              <div className="mt-6">
+                <h3 className="text-sm font-bold text-white uppercase tracking-wider">Lead Faculty</h3>
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {selectedInstitute.teachers.map((t) => (
+                    <div key={t.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                      <div className="text-sm font-bold text-white">{t.name}</div>
+                      <div className="text-xs text-cyan-300">{t.role}</div>
+                      <div className="mt-1 text-[11px] text-slate-500">{t.exp}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Institute Courses */}
+              <div className="mt-8">
+                <h3 className="text-sm font-bold text-white uppercase tracking-wider">Active Courses by {selectedInstitute.shortName}</h3>
+                <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {courses
+                    .filter((c) => c.instituteId === selectedInstitute.id)
+                    .map((c) => (
+                      <div key={c.id} className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                        <div>
+                          <div className="text-sm font-bold text-white">{c.title}</div>
+                          <div className="text-xs text-slate-400">{c.batchName} • {c.instructor}</div>
+                        </div>
+                        <button
+                          onClick={() => openLectureInPlayer(c.id, getAllLectures([c])[0]?.id)}
+                          className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white"
+                        >
+                          Watch
+                        </button>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* VIEW 5: CINEMATIC VIDEO PLAYER WORKSPACE */}
+        {activeView === 'player' && activeCourse && (
+          <CourseWorkspaceView
+            course={activeCourse}
+            activeLectureId={activeLectureId}
+            onSelectLecture={openLectureInPlayer}
+            onBack={() => setActiveView('explore')}
+            completedIds={completedIds}
+            onToggleComplete={toggleComplete}
+            bookmarks={bookmarks}
+            onToggleBookmark={toggleBookmark}
+            notes={notes}
+            onAddNote={(note) => setNotes((prev) => [note, ...prev])}
+            onDeleteNote={(id) => setNotes((prev) => prev.filter((n) => n.id !== id))}
+            onProgressTick={handleProgressTick}
+            showToast={showToast}
+          />
+        )}
+
+        {/* VIEW 6: STUDENT DASHBOARD */}
+        {activeView === 'dashboard' && (
+          <StudentDashboardView
+            courses={courses}
+            completedIds={completedIds}
+            lectureProgress={lectureProgress}
+            watchHistory={watchHistory}
+            bookmarks={bookmarks}
+            notes={notes}
+            onOpenLecture={openLectureInPlayer}
+            onToggleBookmark={toggleBookmark}
+          />
+        )}
+
+        {/* VIEW 7: ADMIN CONTROL CENTER */}
+        {activeView === 'admin' && (
+          <AdminControlCenter
+            exams={exams}
+            setExams={setExams}
+            institutes={institutes}
+            courses={courses}
+            setCourses={setCourses}
+            socialSettings={socialSettings}
+            setSocialSettings={setSocialSettings}
+            onPreviewCommunityPopup={() => setCommunityPopupOpen(true)}
+            showToast={showToast}
+          />
+        )}
+      </main>
+
+      {/* ====================================================================
+          PREMIUM EDITORIAL FOOTER WITH OFFICIAL SOCIAL LINKS
+      ==================================================================== */}
+      <footer className="mt-20 border-t border-white/10 bg-[#040711] py-12">
+        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 px-4 sm:px-6 md:flex-row md:items-center lg:px-8">
+          <div>
+            <div className="text-lg font-extrabold tracking-wide text-white">TechNiti India</div>
+            <p className="mt-1 text-xs text-slate-400">
+              Learn Smart. Stay Ahead. • Next-Generation Exam Preparation & Learning Ecosystem
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-6 text-xs text-slate-400">
+            <button onClick={() => setActiveView('explore')} className="hover:text-white">Courses</button>
+            <button onClick={() => setActiveView('exams')} className="hover:text-white">Exams</button>
+            <button onClick={() => setActiveView('institutes')} className="hover:text-white">Institutes</button>
+            <button onClick={() => setActiveView('dashboard')} className="hover:text-white">My Learning</button>
+            <button onClick={() => setActiveView('admin')} className="hover:text-cyan-400">Admin Studio</button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              href={socialSettings.youtubeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="TechNiti India Official YouTube Channel"
+              className="inline-flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-200 transition hover:border-rose-400 hover:bg-rose-600 hover:text-white"
+            >
+              <YoutubeIcon className="h-4 w-4 text-rose-400 group-hover:text-white" />
+              <span>YouTube</span>
+            </a>
+
+            <a
+              href={socialSettings.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="TechNiti India Official WhatsApp Channel"
+              className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-200 transition hover:border-emerald-400 hover:bg-emerald-600 hover:text-white"
+            >
+              <WhatsappIcon className="h-4 w-4 text-emerald-400" />
+              <span>WhatsApp</span>
+            </a>
+          </div>
+        </div>
+      </footer>
+
+      {/* ====================================================================
+          FLOATING COMMUNITY SOCIAL BUTTON (YOUTUBE & WHATSAPP)
+      ==================================================================== */}
+      {socialSettings.floatingButtonEnabled && (
+        <div className="fixed bottom-20 left-4 z-40 md:bottom-6 md:left-6">
+          {floatingMenuOpen && (
+            <div className="mb-3 w-64 origin-bottom-left animate-in fade-in zoom-in-95 rounded-2xl border border-white/15 bg-[#0B1024]/95 p-3 shadow-[0_20px_50px_rgba(0,0,0,0.85)] backdrop-blur-2xl">
+              <div className="mb-2 flex items-center justify-between px-1">
+                <span className="text-[11px] font-bold tracking-wider text-cyan-400 uppercase">
+                  TechNiti Community
+                </span>
+                <button
+                  onClick={() => setCommunityPopupOpen(true)}
+                  className="text-[11px] font-medium text-slate-400 hover:text-white"
+                >
+                  Details
+                </button>
+              </div>
+              <div className="space-y-2">
+                <a
+                  href={socialSettings.youtubeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setFloatingMenuOpen(false)}
+                  className="flex items-center gap-3 rounded-xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-rose-600"
+                >
+                  <YoutubeIcon className="h-4 w-4 shrink-0 text-rose-400" />
+                  <span>YouTube Subscribe</span>
+                </a>
+                <a
+                  href={socialSettings.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setFloatingMenuOpen(false)}
+                  className="flex items-center gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-600"
+                >
+                  <WhatsappIcon className="h-4 w-4 shrink-0 text-emerald-400" />
+                  <span>WhatsApp Join</span>
+                </a>
+              </div>
+            </div>
+          )}
+
+          <button
+            onClick={() => setFloatingMenuOpen((prev) => !prev)}
+            aria-label="Join TechNiti India Community"
+            className="group flex items-center gap-2.5 rounded-full border border-cyan-400/35 bg-gradient-to-r from-[#0D1633]/95 to-[#151B3B]/95 px-4 py-3 text-xs font-bold text-white shadow-[0_12px_35px_rgba(6,182,212,0.3)] backdrop-blur-xl transition-all hover:scale-105 hover:border-cyan-400"
+          >
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-75" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-cyan-400" />
+            </span>
+            <Users className="h-4 w-4 text-cyan-300" />
+            <span className="hidden sm:inline">Join Community</span>
+          </button>
+        </div>
+      )}
+
+      {/* ====================================================================
+          PREMIUM GLASSMORPHIC COMMUNITY JOIN POPUP
+      ==================================================================== */}
+      {communityPopupOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="techniti-community-heading"
+        >
+          <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-b from-[#0F1733] via-[#0B1024] to-[#080C1C] p-6 shadow-[0_25px_90px_rgba(0,0,0,0.9)] sm:p-8">
+            {/* Ambient Glow */}
+            <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-blue-500/20 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-48 rounded-full bg-violet-500/20 blur-3xl" />
+
+            <button
+              onClick={dismissCommunityPopup}
+              aria-label="Close community popup"
+              className="absolute right-4 top-4 rounded-xl border border-white/10 bg-white/5 p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-500/10 px-3 py-1 text-[11px] font-bold tracking-wider text-cyan-300 uppercase">
+              <Sparkles className="h-3.5 w-3.5" /> Official Community
+            </div>
+
+            <h2
+              id="techniti-community-heading"
+              className="mt-4 text-2xl font-extrabold tracking-tight text-white"
+            >
+              {socialSettings.popupHeading}
+            </h2>
+
+            <p className="mt-3 text-xs leading-relaxed text-slate-300 sm:text-sm">
+              {socialSettings.popupDescription}
+            </p>
+
+            <div className="mt-6 space-y-3">
+              <a
+                href={socialSettings.youtubeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={dismissCommunityPopup}
+                className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-rose-600 to-red-600 px-5 py-3.5 text-xs font-extrabold tracking-wide text-white shadow-[0_10px_28px_rgba(225,29,72,0.4)] transition hover:scale-[1.01] hover:from-rose-500 hover:to-red-500"
+              >
+                <YoutubeIcon className="h-5 w-5" />
+                <span>SUBSCRIBE ON YOUTUBE</span>
+              </a>
+
+              <a
+                href={socialSettings.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={dismissCommunityPopup}
+                className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-3.5 text-xs font-extrabold tracking-wide text-white shadow-[0_10px_28px_rgba(16,185,129,0.35)] transition hover:scale-[1.01] hover:from-emerald-500 hover:to-teal-500"
+              >
+                <WhatsappIcon className="h-5 w-5" />
+                <span>JOIN WHATSAPP CHANNEL</span>
+              </a>
+            </div>
+
+            <div className="mt-5 text-center">
+              <button
+                onClick={dismissCommunityPopup}
+                className="text-xs font-medium text-slate-400 underline-offset-4 transition hover:text-slate-200 hover:underline"
+              >
+                Maybe Later
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ====================================================================
+          NATIVE-FEEL ANDROID MOBILE BOTTOM NAVIGATION BAR
+      ==================================================================== */}
+      <nav className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-white/10 bg-[#070B19]/95 py-2 backdrop-blur-2xl lg:hidden">
+        {[
+          { id: 'home', label: 'Home', icon: Sparkles },
+          { id: 'explore', label: 'Explore', icon: Compass },
+          { id: 'exams', label: 'Exams', icon: GraduationCap },
+          { id: 'dashboard', label: 'Learning', icon: LayoutDashboard },
+          { id: 'admin', label: 'Admin', icon: ShieldCheck }
+        ].map((item) => {
+          const Icon = item.icon;
+          const active = activeView === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setActiveView(item.id)}
+              className={`flex flex-col items-center gap-1 px-3 py-1 text-[10px] font-semibold transition ${
+                active ? 'text-cyan-400' : 'text-slate-400'
+              }`}
+            >
+              <Icon className="h-5 w-5" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* ====================================================================
+          TOAST NOTIFICATION PILL
+      ==================================================================== */}
+      {toastMessage && (
+        <div className="fixed bottom-20 right-4 z-50 flex items-center gap-2.5 rounded-2xl border border-cyan-400/30 bg-[#0D1530]/95 px-4 py-3 text-xs font-semibold text-white shadow-2xl backdrop-blur-xl md:bottom-6">
+          <CheckCircle2 className="h-4 w-4 text-cyan-400" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+    </div>
+  );
+}
